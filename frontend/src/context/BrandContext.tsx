@@ -11,13 +11,27 @@ import {
   Product,
 } from "@/data/nexoliteData";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const QUOTE_STORAGE_KEY = "nexolite_quote_cart_v1";
+
+export interface QuoteItem {
+  product: Product;
+  quantity: number;
+}
 
 interface BrandContextValue {
   brand: BrandSettings;
   categories: CategoryInfo[];
   products: Product[];
+  quoteItems: QuoteItem[];
+  quoteCount: number;
+  isQuoteDrawerOpen: boolean;
+  setQuoteDrawerOpen: (open: boolean) => void;
+  addToQuote: (product: Product, quantity?: number) => void;
+  openQuickEnquiry: (product: Product, quantity?: number) => void;
+  updateQuoteQuantity: (productId: string, quantity: number) => void;
+  removeFromQuote: (productId: string) => void;
+  clearQuote: () => void;
   addEnquiry: (
     enquiry: Omit<Enquiry, "id" | "status" | "createdAt">
   ) => Promise<Enquiry>;
@@ -29,6 +43,34 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   const [brand, setBrand] = useState<BrandSettings>(DEFAULT_BRAND_SETTINGS);
   const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORY_CARDS);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [quoteItems, setQuoteItems] = useState<QuoteItem[]>([]);
+  const [isQuoteDrawerOpen, setQuoteDrawerOpen] = useState(false);
+
+  // Hydrate persisted quote cart from localStorage
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(QUOTE_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as QuoteItem[];
+        if (Array.isArray(parsed)) {
+          setQuoteItems(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        QUOTE_STORAGE_KEY,
+        JSON.stringify(quoteItems)
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [quoteItems]);
 
   useEffect(() => {
     let active = true;
@@ -55,6 +97,53 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const addToQuote = (product: Product, quantity = 1) => {
+    setQuoteItems((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + quantity }
+            : item
+        );
+      }
+      return [...prev, { product, quantity }];
+    });
+  };
+
+  const openQuickEnquiry = (product: Product, quantity = 1) => {
+    setQuoteItems((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) return prev;
+      return [...prev, { product, quantity }];
+    });
+    setQuoteDrawerOpen(true);
+  };
+
+  const updateQuoteQuantity = (productId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setQuoteItems((prev) =>
+        prev.filter((item) => item.product.id !== productId)
+      );
+      return;
+    }
+    setQuoteItems((prev) =>
+      prev.map((item) =>
+        item.product.id === productId ? { ...item, quantity } : item
+      )
+    );
+  };
+
+  const removeFromQuote = (productId: string) => {
+    setQuoteItems((prev) =>
+      prev.filter((item) => item.product.id !== productId)
+    );
+  };
+
+  const clearQuote = () => setQuoteItems([]);
+
+  const quoteCount = quoteItems.reduce((sum, item) => sum + item.quantity, 0);
+
   const addEnquiry = async (
     enquiry: Omit<Enquiry, "id" | "status" | "createdAt">
   ): Promise<Enquiry> => {
@@ -79,7 +168,23 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <BrandContext.Provider value={{ brand, categories, products, addEnquiry }}>
+    <BrandContext.Provider
+      value={{
+        brand,
+        categories,
+        products,
+        quoteItems,
+        quoteCount,
+        isQuoteDrawerOpen,
+        setQuoteDrawerOpen,
+        addToQuote,
+        openQuickEnquiry,
+        updateQuoteQuantity,
+        removeFromQuote,
+        clearQuote,
+        addEnquiry,
+      }}
+    >
       {children}
     </BrandContext.Provider>
   );

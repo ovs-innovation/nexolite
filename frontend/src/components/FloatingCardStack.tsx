@@ -1,64 +1,59 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { ClipboardList, Compass, Send, Users } from "lucide-react";
 
 const APPROACH_CARDS = [
   {
     step: "01",
-    icon: Compass,
-    title: "Explore Products",
-    desc: "Browse our aviation, automotive, and NEXOLITE branded consumables.",
-    bg: "bg-white",
-    text: "text-[#1F2937]",
-    muted: "text-[#4B5563]",
-    badge: "bg-[#E50914] text-white",
-    finalX: -24,
-    finalY: -12,
-    finalRotate: -2,
-    startRotate: -6,
-  },
-  {
-    step: "02",
-    icon: ClipboardList,
-    title: "Find Your Requirements",
-    desc: "Review technical specs, pack sizes, and minimum order quantities.",
-    bg: "bg-[#F8FAFC]",
-    text: "text-[#1F2937]",
-    muted: "text-[#4B5563]",
-    badge: "bg-[#1F2937] text-white",
-    finalX: -8,
-    finalY: 8,
-    finalRotate: 1.5,
-    startRotate: 5,
-  },
-  {
-    step: "03",
-    icon: Send,
-    title: "Submit an Enquiry",
-    desc: "Send your required SKUs and quantities through our quick enquiry form.",
-    bg: "bg-white",
-    text: "text-[#1F2937]",
-    muted: "text-[#4B5563]",
-    badge: "bg-[#E50914] text-white",
-    finalX: 8,
-    finalY: 28,
-    finalRotate: -1.5,
+    tag: "Identification",
+    title: "Locate Certified Part Numbers",
+    desc: "Browse NEXOLITE's inventory of turbine engine spares, landing gear brakes, hydraulic actuators, fasteners, and avionics rotables.",
+    surface: "bg-white border-black/[0.06] text-[#111317]",
+    muted: "text-[#5E6470]",
+    badge: "bg-[#F2F2F4] text-[#111317]",
+    finalX: -18,
+    finalY: -10,
+    finalRotate: -1.4,
     startRotate: -5,
   },
   {
-    step: "04",
-    icon: Users,
-    title: "Connect With Our Team",
-    desc: "Receive tailored pricing, availability, and delivery timelines.",
-    bg: "bg-[#1F2937]",
-    text: "text-white",
-    muted: "text-[#E5E7EB]",
-    badge: "bg-[#E50914] text-white",
-    finalX: 24,
-    finalY: 48,
-    finalRotate: 1,
+    step: "02",
+    tag: "Traceability",
+    title: "Verify FAA / EASA Docs",
+    desc: "Confirm FAA 8130-3, EASA Form 1, alloy specifications, aircraft fleet fitment, and factory-new or overhauled condition status.",
+    surface: "bg-[#E4E6EB] border-black/[0.06] text-[#111317]",
+    muted: "text-[#4E535E]",
+    badge: "bg-white text-[#111317]",
+    finalX: -6,
+    finalY: 8,
+    finalRotate: 1.1,
     startRotate: 4,
+  },
+  {
+    step: "03",
+    tag: "Requisition",
+    title: "Submit RFQ or AOG Alert",
+    desc: "Share your required part numbers (P/N), aircraft tail/model, and urgency level directly with our 24/7 NEXOLITE aviation desk.",
+    surface: "bg-white border-black/[0.06] text-[#111317]",
+    muted: "text-[#5E6470]",
+    badge: "bg-[#EA580C] text-white",
+    finalX: 6,
+    finalY: 26,
+    finalRotate: -1.1,
+    startRotate: -4,
+  },
+  {
+    step: "04",
+    tag: "Air-Freight",
+    title: "Priority Hangar Dispatch",
+    desc: "Receive formal commercial pricing, dual-release airworthiness certificates, and rapid air-cargo fulfillment directly to your MRO.",
+    surface: "bg-[#FFF7F2] border-[#EA580C]/20 text-[#111317]",
+    muted: "text-[#5E6470]",
+    badge: "bg-[#EA580C] text-white",
+    finalX: 18,
+    finalY: 44,
+    finalRotate: 0.9,
+    startRotate: 3.5,
   },
 ];
 
@@ -111,7 +106,7 @@ export function FloatingCardStack() {
           clamp((progress - start) / (end - start), 0, 1)
         );
 
-        const yOffset = (1 - localProgress) * (isMobile ? 120 : 220);
+        const yOffset = (1 - localProgress) * (isMobile ? 100 : 190);
         const settleY = isMobile ? i * 6 : card.finalY * localProgress;
         const settleX = isMobile ? 0 : card.finalX * localProgress;
         const rotate =
@@ -148,25 +143,23 @@ export function FloatingCardStack() {
   return (
     <section
       ref={sectionRef}
-      className="relative bg-[#F8FAFC] border-b border-[#E5E7EB] min-h-[210vh] overflow-x-clip"
+      className="relative bg-white border-y border-[#E2E4E9] min-h-[190vh] overflow-x-clip"
     >
-      <div className="sticky top-20 min-h-[82vh] flex flex-col justify-center py-12 lg:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          {/* Background Heading (stays visible behind cards) */}
-          <div className="text-center max-w-2xl mx-auto mb-10 lg:mb-14">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#E50914]">
-              Our Approach
-            </p>
-            <h2 className="mt-2 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#1F2937]">
-              Simple, Transparent B2B Enquiry Process
+      <div className="sticky top-[78px] min-h-[82vh] flex flex-col justify-center py-12 lg:py-16">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 w-full">
+          <div className="text-center max-w-2xl mx-auto mb-12 lg:mb-14">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#F2F2F4] px-3.5 py-1.5 font-tech text-[10.5px] uppercase tracking-[0.18em] text-[#4E535E]">
+              06 &mdash; Our Process
+            </span>
+            <h2 className="font-display mt-4 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-[-0.03em] text-[#111317]">
+              From part request to flight line.
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-[#6B7280]">
-              Scroll to see how we take your requirement from discovery to
-              delivery.
+            <p className="mt-3 text-sm text-[#5E6470]">
+              Scroll to see how NEXOLITE delivers certified aircraft parts from
+              requisition to hangar floor.
             </p>
           </div>
 
-          {/* Overlapping Floating Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-4 items-start">
             {APPROACH_CARDS.map((item, idx) => (
               <div
@@ -175,22 +168,24 @@ export function FloatingCardStack() {
                   cardRefs.current[idx] = el;
                 }}
                 style={{ zIndex: idx + 1 }}
-                className={`rounded-2xl border border-[#E5E7EB] ${item.bg} p-6 shadow-xl shadow-black/5 will-change-transform`}
+                className={`rounded-[26px] border ${item.surface} p-6 shadow-[0_20px_45px_-18px_rgba(17,19,23,0.14)] will-change-transform`}
               >
-                <div className="flex items-center justify-between mb-5">
-                  <div
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${item.badge}`}
+                <div className="flex items-center justify-between mb-6">
+                  <span
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full font-tech text-xs font-semibold ${item.badge}`}
                   >
-                    <item.icon className="h-5 w-5" />
-                  </div>
-                  <span className="text-2xl font-bold opacity-20">
                     {item.step}
                   </span>
+                  <span className="font-tech text-[10px] uppercase tracking-[0.18em] opacity-60">
+                    {item.tag}
+                  </span>
                 </div>
-                <h3 className={`text-lg font-semibold ${item.text}`}>
+                <h3 className="font-display text-xl font-semibold leading-snug">
                   {item.title}
                 </h3>
-                <p className={`mt-2.5 text-sm leading-relaxed ${item.muted}`}>
+                <p
+                  className={`mt-2.5 text-xs sm:text-[13px] leading-relaxed ${item.muted}`}
+                >
                   {item.desc}
                 </p>
               </div>
