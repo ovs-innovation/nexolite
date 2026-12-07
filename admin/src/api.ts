@@ -1,0 +1,96 @@
+export const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:4000";
+
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  brand: string;
+  category: string;
+  industry: "Aviation" | "Automobile" | "Both";
+  image: string;
+  images: string[];
+  shortDescription: string;
+  description: string;
+  priceRange: string;
+  moq: string;
+  leadTime: string;
+  inStock: boolean;
+  published: boolean;
+  featured: boolean;
+  specs: { label: string; value: string }[];
+  applications: string[];
+}
+
+export interface CategoryInfo {
+  id: string;
+  name: string;
+  description: string;
+  image: string;
+}
+
+export interface Enquiry {
+  id: string;
+  type: "product" | "contact";
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  productId?: string;
+  productName?: string;
+  quantity: string;
+  message: string;
+  internalNotes: string;
+  status: "New" | "In Review" | "Quoted" | "Closed";
+  createdAt: string;
+}
+
+export interface BrandSettings {
+  companyName: string;
+  lightLogoUrl: string;
+  darkLogoUrl: string;
+  tagline: string;
+  contactEmail: string;
+  contactPhone: string;
+  whatsapp: string;
+  address: string;
+  registeredAddress: string;
+}
+
+const TOKEN_KEY = "nexolite_admin_jwt";
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string): void {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string>),
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+  if (res.status === 401) {
+    clearToken();
+    throw new Error("Unauthorized");
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed (${res.status})`);
+  }
+  return res.json() as Promise<T>;
+}
