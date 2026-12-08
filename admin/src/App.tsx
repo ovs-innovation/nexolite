@@ -41,28 +41,20 @@ type AdminTab =
   | "content"
   | "settings";
 
-function AdminLogo({
-  logoUrl,
-  tagline,
-}: {
-  logoUrl?: string;
-  tagline?: string;
-}) {
-  const src = logoUrl || "/images/truomega-logo.jpg";
+function AdminLogo({ logoUrl }: { logoUrl?: string; tagline?: string }) {
+  const src =
+    !logoUrl ||
+    logoUrl === "/images/nexolite-brand-logo.jpg" ||
+    logoUrl === "/images/logo-light.png"
+      ? "/images/logo-dark.png"
+      : logoUrl;
   return (
     <div className="inline-flex flex-col items-start select-none">
-      <div className="inline-flex items-center rounded-lg bg-white px-3 py-1.5">
-        <img
-          src={src}
-          alt="NEXOLITE / Truomega"
-          className="h-12 w-auto object-contain"
-        />
-      </div>
-      {tagline && (
-        <span className="mt-1.5 text-[11px] font-medium uppercase tracking-wider text-[#E5E7EB]">
-          {tagline}
-        </span>
-      )}
+      <img
+        src={src}
+        alt="NEXOLITE"
+        className="h-12 w-auto object-contain"
+      />
     </div>
   );
 }

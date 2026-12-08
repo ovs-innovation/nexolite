@@ -62,7 +62,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-white/92 backdrop-blur-md border-b border-black/[0.04]">
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
-        <div className="relative flex h-[64px] sm:h-[72px] lg:h-[78px] items-center justify-between gap-3 sm:gap-4">
+        <div className="relative flex h-[72px] sm:h-[80px] lg:h-[86px] items-center justify-between gap-3 sm:gap-4">
           {/* LEFT: Search Circle + Minimal Links (Hero-matched geometry) */}
           <div className="flex items-center gap-4 sm:gap-6 lg:gap-8">
             <button

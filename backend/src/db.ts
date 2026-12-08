@@ -70,8 +70,8 @@ const DB_PATH = path.join(process.cwd(), "data", "db.json");
 const SEED_DATA: DatabaseSchema = {
   brand: {
     companyName: "TRUOMEGA AVIATION (INDIA) PRIVATE MILITED",
-    lightLogoUrl: "/images/truomega-logo.jpg",
-    darkLogoUrl: "/images/truomega-logo.jpg",
+    lightLogoUrl: "/images/logo-light.png",
+    darkLogoUrl: "/images/logo-dark.png",
     tagline: "One step shop",
     contactEmail: "sales@trueomega.in",
     contactPhone: "9220442292",

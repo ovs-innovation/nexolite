@@ -16,11 +16,14 @@ export function NexoliteLogo({
 }: NexoliteLogoProps) {
   const { brand } = useBrand();
   const rawLogo =
-    (variant === "dark" ? brand.darkLogoUrl : brand.lightLogoUrl) ||
-    "/images/logo.png";
+    variant === "dark" ? brand.darkLogoUrl : brand.lightLogoUrl;
 
   const resolvedLogo =
-    rawLogo === "/images/logo.png"
+    !rawLogo ||
+    rawLogo === "/images/logo.png" ||
+    rawLogo === "/images/nexolite-brand-logo.jpg" ||
+    rawLogo === "/images/logo-light.png" ||
+    rawLogo === "/images/logo-dark.png"
       ? variant === "dark"
         ? "/images/logo-dark.png"
         : "/images/logo-light.png"
@@ -31,27 +34,17 @@ export function NexoliteLogo({
       ? "h-9 sm:h-10"
       : size === "lg"
         ? "h-14 sm:h-16"
-        : "h-10 sm:h-12";
+        : "h-11 sm:h-12";
 
   return (
     <div className="inline-flex flex-col items-start select-none">
-      {resolvedLogo ? (
-        <div className="inline-flex items-center">
-          <img
-            src={resolvedLogo}
-            alt="NEXOLITE — Aircraft Parts"
-            className={`${heightClass} w-auto object-contain`}
-          />
-        </div>
-      ) : (
-        <span
-          className={`font-display text-2xl font-bold tracking-[0.14em] uppercase ${
-            variant === "dark" ? "text-white" : "text-[#111317]"
-          }`}
-        >
-          NEXOLITE
-        </span>
-      )}
+      <div className="inline-flex items-center">
+        <img
+          src={resolvedLogo}
+          alt="NEXOLITE — Aircraft Parts"
+          className={`${heightClass} w-auto object-contain`}
+        />
+      </div>
       {showTagline && (
         <span
           className={`mt-2 font-tech text-[10px] tracking-[0.22em] uppercase ${

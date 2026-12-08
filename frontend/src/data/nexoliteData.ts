@@ -51,8 +51,8 @@ export interface BrandSettings {
 
 export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
   companyName: "NEXOLITE AEROSPACE PARTS PVT. LTD.",
-  lightLogoUrl: "/images/logo.png",
-  darkLogoUrl: "/images/logo.png",
+  lightLogoUrl: "/images/logo-light.png",
+  darkLogoUrl: "/images/logo-dark.png",
   tagline: "Precision Aircraft Parts",
   contactEmail: "sales@nexolite.in",
   contactPhone: "+91 92204 42292",
