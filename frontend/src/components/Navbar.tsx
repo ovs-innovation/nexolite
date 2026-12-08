@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardList, Menu, Phone, Search, X } from "lucide-react";
+import { ClipboardList, Home, Menu, Phone, Search, X } from "lucide-react";
 import { NexoliteLogo } from "./NexoliteLogo";
 import { useBrand } from "@/context/BrandContext";
 
@@ -77,6 +77,18 @@ export function Navbar() {
                 <Search className="h-4 w-4" />
               )}
             </button>
+
+            <Link
+              href="/"
+              aria-label="Home"
+              className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors shrink-0 ${
+                pathname === "/"
+                  ? "bg-[#EA580C] text-white"
+                  : "bg-[#F2F4F7] hover:bg-[#EA580C] text-[#111317] hover:text-white"
+              }`}
+            >
+              <Home className="h-4 w-4" />
+            </Link>
 
             <nav
               className="hidden lg:flex items-center gap-7"

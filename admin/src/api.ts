@@ -1,5 +1,4 @@
-export const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:4000";
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 export interface Product {
   id: string;
@@ -7,7 +6,7 @@ export interface Product {
   name: string;
   brand: string;
   category: string;
-  industry: "Aviation" | "Automobile" | "Both";
+  industry: "Commercial" | "Regional & Business" | "All Aircraft";
   image: string;
   images: string[];
   shortDescription: string;
@@ -73,7 +72,7 @@ export function clearToken(): void {
 
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {

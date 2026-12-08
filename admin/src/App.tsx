@@ -7,18 +7,17 @@ import {
   EyeOff,
   FileText,
   FolderTree,
-  Globe,
   Inbox,
   LayoutDashboard,
-  Lock,
   LogOut,
   Mail,
-  MessageSquare,
+  Menu,
+  MessageCircle,
   Phone,
   Plus,
   Settings,
-  Tag,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   API_URL,
@@ -37,31 +36,108 @@ type AdminTab =
   | "products"
   | "categories"
   | "enquiries"
-  | "messages"
-  | "content"
-  | "settings";
+  | "website";
 
-function AdminLogo({ logoUrl }: { logoUrl?: string; tagline?: string }) {
+type ProductIndustry = Product["industry"];
+
+function AdminLogo({
+  logoUrl,
+  variant = "dark",
+  size = "md",
+}: {
+  logoUrl?: string;
+  tagline?: string;
+  variant?: "light" | "dark";
+  size?: "md" | "lg";
+}) {
+  // light = dark wordmark for light backgrounds; dark = white wordmark for dark backgrounds
+  const fallback =
+    variant === "light" ? "/images/logo-light.png" : "/images/logo-dark.png";
   const src =
     !logoUrl ||
     logoUrl === "/images/nexolite-brand-logo.jpg" ||
-    logoUrl === "/images/logo-light.png"
-      ? "/images/logo-dark.png"
+    logoUrl === "/images/logo.png" ||
+    logoUrl === "/images/logo-light.png" ||
+    logoUrl === "/images/logo-dark.png"
+      ? fallback
       : logoUrl;
+  const heightClass = size === "lg" ? "h-[72px] sm:h-20" : "h-11 sm:h-12";
+
   return (
-    <div className="inline-flex flex-col items-start select-none">
+    <div className="inline-flex select-none">
       <img
         src={src}
         alt="NEXOLITE"
-        className="h-12 w-auto object-contain"
+        className={`${heightClass} w-auto object-contain`}
       />
     </div>
+  );
+}
+
+function PageHeader({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-semibold text-[#111317]">{title}</h1>
+        {description ? (
+          <p className="mt-1 max-w-2xl text-sm text-[#4E535E]">{description}</p>
+        ) : null}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+      <p className="text-sm font-semibold text-[#111317]">{title}</p>
+      {description ? (
+        <p className="mt-1 text-sm text-[#7C828E]">{description}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: Enquiry["status"] }) {
+  const styles: Record<Enquiry["status"], string> = {
+    New: "bg-[#FFF6EC] text-[#C2410C] border-[#FDBA74]",
+    "In Review": "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
+    Quoted: "bg-[#ECFDF3] text-[#15803D] border-[#86EFAC]",
+    Closed: "bg-[#F4F5F7] text-[#7C828E] border-[#E2E5EC]",
+  };
+  return (
+    <span
+      className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${styles[status]}`}
+    >
+      {status}
+    </span>
   );
 }
 
 export default function App() {
   const [token, setAuthToken] = useState<string | null>(() => getToken());
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const [enquirySearch, setEnquirySearch] = useState("");
+  const [enquiryStatusFilter, setEnquiryStatusFilter] = useState<
+    "All" | Enquiry["status"]
+  >("All");
 
   // Login state
   const [email, setEmail] = useState("admin@nexolite.com");
@@ -77,7 +153,7 @@ export default function App() {
   const [brands, setBrands] = useState<string[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(
-    null
+    null,
   );
   const [loadingData, setLoadingData] = useState(false);
 
@@ -87,24 +163,39 @@ export default function App() {
   const [pSku, setPSku] = useState("");
   const [pName, setPName] = useState("");
   const [pBrand, setPBrand] = useState("NEXOLITE");
-  const [pCategory, setPCategory] = useState("Aviation Consumables");
-  const [pIndustry, setPIndustry] = useState<"Aviation" | "Automobile" | "Both">(
-    "Aviation"
-  );
+  const [pCategory, setPCategory] = useState("Engine & Propulsion Parts");
+  const [pIndustry, setPIndustry] =
+    useState<ProductIndustry>("All Aircraft");
   const [pPrice, setPPrice] = useState("");
   const [pMoq, setPMoq] = useState("");
+  const [pLeadTime, setPLeadTime] = useState("2–4 business days");
   const [pShortDesc, setPShortDesc] = useState("");
   const [pDesc, setPDesc] = useState("");
-  const [pImages, setPImages] = useState<string[]>(["/images/cat-aviation.jpg"]);
-  const [pSpecsText, setPSpecsText] = useState("Grade: Industrial");
+  const [pImages, setPImages] = useState<string[]>([
+    "/images/company-intro.jpg",
+  ]);
+  const [pSpecsText, setPSpecsText] = useState("");
+  const [pApplicationsText, setPApplicationsText] = useState("");
+  const [pInStock, setPInStock] = useState(true);
   const [pFeatured, setPFeatured] = useState(true);
   const [pPublished, setPPublished] = useState(true);
+  const [productFormError, setProductFormError] = useState("");
+  const [categoryFormError, setCategoryFormError] = useState("");
+  const [websiteFormError, setWebsiteFormError] = useState("");
 
   // Category & Brand forms
   const [newCatName, setNewCatName] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
-  const [newBrandName, setNewBrandName] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
+
+  const goToTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    setMobileNavOpen(false);
+    if (tab === "enquiries") {
+      setEnquirySearch("");
+      setEnquiryStatusFilter("All");
+    }
+  };
 
   const loadAll = async () => {
     setLoadingData(true);
@@ -137,12 +228,21 @@ export default function App() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setLoginError("Enter a valid email.");
+      return;
+    }
+    if (!password || password.length < 6) {
+      setLoginError("Password must be at least 6 characters.");
+      return;
+    }
     setLoginLoading(true);
     try {
       const res = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -168,16 +268,20 @@ export default function App() {
     setPSku("");
     setPName("");
     setPBrand(brands[0] || "NEXOLITE");
-    setPCategory(categories[0]?.name || "Aviation Consumables");
-    setPIndustry("Aviation");
+    setPCategory(categories[0]?.name || "Engine & Propulsion Parts");
+    setPIndustry("All Aircraft");
     setPPrice("");
-    setPMoq("10 units");
+    setPMoq("1 unit");
+    setPLeadTime("2–4 business days");
     setPShortDesc("");
     setPDesc("");
-    setPImages(["/images/cat-aviation.jpg"]);
-    setPSpecsText("Grade: Industrial");
-    setPFeatured(true);
+    setPImages(["/images/company-intro.jpg"]);
+    setPSpecsText("");
+    setPApplicationsText("");
+    setPInStock(true);
+    setPFeatured(false);
     setPPublished(true);
+    setProductFormError("");
     setShowProductForm(true);
   };
 
@@ -187,15 +291,19 @@ export default function App() {
     setPName(p.name);
     setPBrand(p.brand);
     setPCategory(p.category);
-    setPIndustry(p.industry || "Both");
+    setPIndustry(p.industry || "All Aircraft");
     setPPrice(p.priceRange);
     setPMoq(p.moq);
+    setPLeadTime(p.leadTime || "2–4 business days");
     setPShortDesc(p.shortDescription);
     setPDesc(p.description);
     setPImages(p.images?.length ? p.images : [p.image]);
     setPSpecsText(p.specs.map((s) => `${s.label}: ${s.value}`).join("\n"));
+    setPApplicationsText((p.applications || []).join("\n"));
+    setPInStock(p.inStock !== false);
     setPFeatured(p.featured);
     setPPublished(p.published);
+    setProductFormError("");
     setShowProductForm(true);
   };
 
@@ -214,6 +322,56 @@ export default function App() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    setProductFormError("");
+
+    const sku = pSku.trim();
+    const name = pName.trim();
+    const shortDesc = pShortDesc.trim();
+    const price = pPrice.trim();
+    const moq = pMoq.trim();
+    const leadTime = pLeadTime.trim();
+
+    if (!sku) {
+      setProductFormError("SKU is required.");
+      return;
+    }
+    if (!/^[A-Za-z0-9][A-Za-z0-9\-/ ]{1,40}$/.test(sku)) {
+      setProductFormError("SKU should be 2–40 characters (letters, numbers, - /).");
+      return;
+    }
+    if (!name || name.length < 3) {
+      setProductFormError("Product name must be at least 3 characters.");
+      return;
+    }
+    if (!pCategory) {
+      setProductFormError("Select a category.");
+      return;
+    }
+    if (!shortDesc || shortDesc.length < 10) {
+      setProductFormError("Short description must be at least 10 characters.");
+      return;
+    }
+    if (!price) {
+      setProductFormError("Price is required (use ₹, e.g. ₹1,00,000 – ₹1,50,000 / unit).");
+      return;
+    }
+    if (!price.includes("₹") && !/quote/i.test(price)) {
+      setProductFormError("Use ₹ in price, or write Request Quote.");
+      return;
+    }
+    if (!moq) {
+      setProductFormError("MOQ is required.");
+      return;
+    }
+    if (!leadTime) {
+      setProductFormError("Lead time is required.");
+      return;
+    }
+    if (!pImages.length) {
+      setProductFormError("Add at least one product image.");
+      return;
+    }
+
     const specs = pSpecsText
       .split("\n")
       .map((line) => line.trim())
@@ -223,42 +381,54 @@ export default function App() {
         return { label: label.trim(), value: rest.join(":").trim() || "-" };
       });
 
+    const applications = pApplicationsText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
     const payload = {
-      sku: pSku,
-      name: pName,
+      sku,
+      name,
       brand: pBrand,
       category: pCategory,
       industry: pIndustry,
-      image: pImages[0] || "/images/why-choose.jpg",
+      image: pImages[0],
       images: pImages,
-      shortDescription: pShortDesc,
-      description: pDesc || pShortDesc,
-      priceRange: pPrice || "Request Quote",
-      moq: pMoq || "1 unit",
-      leadTime: "2–4 business days",
-      inStock: true,
+      shortDescription: shortDesc,
+      description: pDesc.trim() || shortDesc,
+      priceRange: price,
+      moq,
+      leadTime,
+      inStock: pInStock,
       published: pPublished,
       featured: pFeatured,
       specs,
-      applications: ["Aviation & Automotive MRO"],
+      applications,
     };
 
-    if (editingProduct) {
-      await apiFetch(`/api/admin/products/${editingProduct.id}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-    } else {
-      await apiFetch("/api/admin/products", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+    try {
+      if (editingProduct) {
+        await apiFetch(`/api/admin/products/${editingProduct.id}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiFetch("/api/admin/products", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      }
+      setShowProductForm(false);
+      await loadAll();
+    } catch (err) {
+      setProductFormError(
+        err instanceof Error ? err.message : "Could not save product.",
+      );
     }
-    setShowProductForm(false);
-    await loadAll();
   };
 
   const handleDeleteProduct = async (id: string) => {
+    if (!window.confirm("Delete this product? This cannot be undone.")) return;
     await apiFetch(`/api/admin/products/${id}`, { method: "DELETE" });
     await loadAll();
   };
@@ -271,10 +441,15 @@ export default function App() {
     await loadAll();
   };
 
-  const handleUpdateEnquiry = async (
-    id: string,
-    updates: Partial<Enquiry>
-  ) => {
+  const handleToggleStock = async (p: Product) => {
+    await apiFetch(`/api/admin/products/${p.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ inStock: !p.inStock }),
+    });
+    await loadAll();
+  };
+
+  const handleUpdateEnquiry = async (id: string, updates: Partial<Enquiry>) => {
     await apiFetch(`/api/admin/enquiries/${id}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
@@ -298,12 +473,66 @@ export default function App() {
   const handleSaveBrandSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandSettings) return;
-    await apiFetch("/api/admin/brand", {
-      method: "PUT",
-      body: JSON.stringify(brandSettings),
-    });
-    setSavedNotice("Settings saved to shared database.");
-    setTimeout(() => setSavedNotice(""), 3000);
+    setWebsiteFormError("");
+
+    const companyName = brandSettings.companyName.trim();
+    const email = brandSettings.contactEmail.trim();
+    const phone = brandSettings.contactPhone.trim();
+    const whatsapp = brandSettings.whatsapp.trim();
+    const address = brandSettings.address.trim();
+    const registeredAddress = brandSettings.registeredAddress.trim();
+
+    if (!companyName) {
+      setWebsiteFormError("Company name is required.");
+      return;
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setWebsiteFormError("Enter a valid email.");
+      return;
+    }
+    if (!phone || phone.replace(/\D/g, "").length < 10) {
+      setWebsiteFormError("Enter a valid phone number.");
+      return;
+    }
+    if (!whatsapp || whatsapp.replace(/\D/g, "").length < 10) {
+      setWebsiteFormError("Enter a valid WhatsApp number.");
+      return;
+    }
+    if (!address) {
+      setWebsiteFormError("Business address is required.");
+      return;
+    }
+    if (!registeredAddress) {
+      setWebsiteFormError("Registered address is required.");
+      return;
+    }
+
+    const cleaned = {
+      ...brandSettings,
+      companyName,
+      tagline: brandSettings.tagline.trim(),
+      contactEmail: email,
+      contactPhone: phone,
+      whatsapp,
+      address,
+      registeredAddress,
+      lightLogoUrl: brandSettings.lightLogoUrl.trim(),
+      darkLogoUrl: brandSettings.darkLogoUrl.trim(),
+    };
+
+    try {
+      await apiFetch("/api/admin/brand", {
+        method: "PUT",
+        body: JSON.stringify(cleaned),
+      });
+      setBrandSettings(cleaned);
+      setSavedNotice("Saved.");
+      setTimeout(() => setSavedNotice(""), 3000);
+    } catch (err) {
+      setWebsiteFormError(
+        err instanceof Error ? err.message : "Could not save.",
+      );
+    }
   };
 
   // ========================
@@ -311,75 +540,69 @@ export default function App() {
   // ========================
   if (!token) {
     return (
-      <div className="min-h-screen bg-[#1F2937] flex flex-col justify-center items-center px-4 py-12">
-        <div className="w-full max-w-md">
-          <div className="mb-8 flex flex-col items-center text-center">
-            <AdminLogo tagline="One step shop" />
-            <p className="mt-3 text-sm text-[#E5E7EB]">
-              NEXOLITE Independent Admin Portal
-            </p>
+      <div className="min-h-screen bg-white flex flex-col">
+        <header className="border-b border-black/[0.06]">
+          <div className="mx-auto flex h-[72px] max-w-[1380px] items-center px-4 sm:px-6 lg:px-10">
+            <AdminLogo variant="light" />
           </div>
+        </header>
 
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-8 shadow-sm">
-            <div className="flex items-center gap-2.5 mb-6">
-              <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#F8FAFC] border border-[#E5E7EB] text-[#1F2937]">
-                <Lock className="h-4 w-4" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold text-[#1F2937]">
-                  Administrator Sign In
-                </h1>
-                <p className="text-xs text-[#6B7280]">
-                  Authorized NEXOLITE staff only
-                </p>
-              </div>
-            </div>
+        <main className="flex flex-1 items-center justify-center px-4 py-10">
+          <div className="w-full max-w-[400px]">
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#111317]">
+              Admin sign in
+            </h1>
+            <p className="mt-1.5 text-sm text-[#4E535E]">
+              Enter your email and password to continue.
+            </p>
 
             {loginError && (
-              <div className="mb-4 rounded-md border border-[#E50914]/30 bg-[#E50914]/5 px-3.5 py-2.5 text-xs font-medium text-[#E50914]">
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600">
                 {loginError}
               </div>
             )}
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} className="mt-6 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#1F2937] mb-1.5">
-                  Email Address
+                <label className="admin-label" htmlFor="admin-email">
+                  Email
                 </label>
                 <input
+                  id="admin-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-[#E5E7EB] px-3.5 py-2.5 text-sm text-[#1F2937] focus:border-[#1F2937] focus:outline-none"
+                  className="admin-input"
                 />
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-medium text-[#1F2937]">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="admin-label mb-0" htmlFor="admin-password">
                     Password
                   </label>
                   <button
                     type="button"
                     onClick={() => setForgotOpen((v) => !v)}
-                    className="text-xs font-medium text-[#E50914] hover:underline"
+                    className="text-xs font-medium text-[#EA580C] hover:underline"
                   >
                     Forgot password?
                   </button>
                 </div>
                 <div className="relative">
                   <input
+                    id="admin-password"
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-md border border-[#E5E7EB] pl-3.5 pr-10 py-2.5 text-sm text-[#1F2937] focus:border-[#1F2937] focus:outline-none"
+                    className="admin-input pr-11"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#1F2937]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7C828E] hover:text-[#111317]"
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? (
@@ -392,8 +615,8 @@ export default function App() {
               </div>
 
               {forgotOpen && (
-                <div className="rounded-md bg-[#F8FAFC] border border-[#E5E7EB] p-3 text-xs text-[#4B5563]">
-                  Contact your NEXOLITE system administrator or reset{" "}
+                <div className="rounded-xl bg-[#F4F5F7] border border-black/[0.06] p-3 text-xs text-[#4E535E]">
+                  Contact your admin or reset{" "}
                   <code>ADMIN_PASSWORD</code> in the backend environment.
                 </div>
               )}
@@ -401,13 +624,13 @@ export default function App() {
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="w-full rounded-md bg-[#E50914] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#C80711] transition-colors disabled:opacity-60"
+                className="w-full rounded-xl bg-[#EA580C] px-4 py-3 text-sm font-semibold text-white hover:bg-[#C2410C] transition-colors disabled:opacity-60"
               >
                 {loginLoading ? "Signing in..." : "Login"}
               </button>
             </form>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -418,272 +641,378 @@ export default function App() {
   const activeProducts = products.filter((p) => p.published).length;
   const featuredProducts = products.filter((p) => p.featured).length;
   const newEnquiries = enquiries.filter((e) => e.status === "New").length;
+  const filteredProducts = products.filter((p) => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.name.toLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q)
+    );
+  });
 
-  const sidebarItems: { id: AdminTab; label: string; icon: React.ElementType }[] =
-    [
-      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { id: "products", label: "Products", icon: Box },
-      { id: "categories", label: "Categories", icon: FolderTree },
-      { id: "enquiries", label: "Enquiries", icon: Inbox },
-      { id: "messages", label: "Contact Messages", icon: MessageSquare },
-      { id: "content", label: "Website Content", icon: Globe },
-      { id: "settings", label: "Settings", icon: Settings },
-    ];
+  const sidebarItems: {
+    id: AdminTab;
+    label: string;
+    icon: React.ElementType;
+    badge?: number;
+  }[] = [
+    { id: "dashboard", label: "Home", icon: LayoutDashboard },
+    { id: "products", label: "Products", icon: Box },
+    { id: "categories", label: "Categories", icon: FolderTree },
+    {
+      id: "enquiries",
+      label: "Enquiries",
+      icon: Inbox,
+      badge: newEnquiries || undefined,
+    },
+    { id: "website", label: "Website", icon: Settings },
+  ];
+
+  const sidebar = (
+    <aside className="w-full md:w-64 bg-[#111317] text-white flex flex-col justify-between shrink-0 md:min-h-screen">
+      <div>
+        <div className="p-5 border-b border-white/10">
+          <AdminLogo
+            logoUrl={brandSettings?.darkLogoUrl}
+            tagline={brandSettings?.tagline || "One step shop"}
+          />
+        </div>
+
+        <nav className="p-3 space-y-1">
+          {sidebarItems.map((item) => {
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => goToTab(item.id)}
+                className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[#EA580C] text-white"
+                    : "text-[#E2E5EC] hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <item.icon className="h-4 w-4 shrink-0" />
+                <span className="flex-1 text-left">{item.label}</span>
+                {item.badge ? (
+                  <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="p-4 border-t border-white/10">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm font-medium text-[#E2E5EC] hover:bg-white/10 hover:text-white transition-colors"
+        >
+          <LogOut className="h-4 w-4" />
+          Logout
+        </button>
+      </div>
+    </aside>
+  );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col md:flex-row">
-      {/* Sidebar (#1F2937) */}
-      <aside className="w-full md:w-64 bg-[#1F2937] text-white flex flex-col justify-between shrink-0">
-        <div>
-          <div className="p-6 border-b border-white/10">
-            <AdminLogo
-              logoUrl={brandSettings?.darkLogoUrl}
-              tagline={brandSettings?.tagline || "One step shop"}
-            />
-          </div>
+    <div className="min-h-screen bg-[#F4F5F7] flex flex-col md:flex-row">
+      <div className="md:hidden flex items-center justify-between gap-3 border-b border-black/[0.06] bg-white px-4 py-3">
+        <AdminLogo variant="light" />
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen((v) => !v)}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-black/[0.08] text-[#111317]"
+          aria-label="Toggle menu"
+        >
+          {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
 
-          <nav className="p-3 space-y-1">
-            {sidebarItems.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 rounded-md px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-[#E50914] text-white"
-                      : "text-[#E5E7EB] hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <item.icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+      <div className={`${mobileNavOpen ? "block" : "hidden"} md:block`}>
+        {sidebar}
+      </div>
 
-        <div className="p-4 border-t border-white/10">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 rounded-md px-3.5 py-2 text-xs font-medium text-[#E5E7EB] hover:bg-white/10 hover:text-white transition-colors"
-          >
-            <LogOut className="h-4 w-4" />
-            Logout
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 p-6 lg:p-10 overflow-x-hidden">
+      <main className="flex-1 p-5 sm:p-6 lg:p-10 overflow-x-hidden">
         {loadingData && (
-          <p className="text-xs text-[#6B7280] mb-4">Syncing with backend...</p>
+          <p className="mb-4 text-sm text-[#7C828E]">Loading latest data...</p>
         )}
 
-        {/* DASHBOARD OVERVIEW */}
         {activeTab === "dashboard" && (
-          <div className="space-y-8">
-            <h1 className="text-2xl font-bold text-[#1F2937]">
-              Dashboard Overview
-            </h1>
+          <div className="space-y-6">
+            <PageHeader title="Home" />
 
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {[
-                { label: "Total Products", value: products.length },
-                { label: "Active Products", value: activeProducts },
-                { label: "Featured Products", value: featuredProducts },
-                { label: "Total Enquiries", value: enquiries.length },
                 {
-                  label: "New Enquiries",
+                  label: "Products",
+                  value: activeProducts,
+                  tab: "products" as AdminTab,
+                },
+                {
+                  label: "Featured",
+                  value: featuredProducts,
+                  tab: "products" as AdminTab,
+                },
+                {
+                  label: "New enquiries",
                   value: newEnquiries,
+                  tab: "enquiries" as AdminTab,
                   highlight: true,
                 },
+                {
+                  label: "Categories",
+                  value: categories.length,
+                  tab: "categories" as AdminTab,
+                },
               ].map((kpi) => (
-                <div
+                <button
                   key={kpi.label}
-                  className="rounded-lg border border-[#E5E7EB] bg-white p-5"
+                  type="button"
+                  onClick={() => goToTab(kpi.tab)}
+                  className="rounded-2xl border border-black/[0.07] bg-white p-4 sm:p-5 text-left hover:border-[#EA580C]/40 transition-colors"
                 >
-                  <p className="text-xs font-medium text-[#6B7280]">
-                    {kpi.label}
-                  </p>
+                  <p className="text-xs font-medium text-[#7C828E]">{kpi.label}</p>
                   <p
-                    className={`mt-1 text-2xl font-bold ${
-                      kpi.highlight ? "text-[#E50914]" : "text-[#1F2937]"
+                    className={`mt-1 text-2xl font-semibold ${
+                      kpi.highlight ? "text-[#EA580C]" : "text-[#111317]"
                     }`}
                   >
                     {kpi.value}
                   </p>
-                </div>
+                </button>
               ))}
             </div>
 
-            <div className="rounded-lg border border-[#E5E7EB] bg-white">
-              <div className="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
-                <h2 className="text-base font-semibold text-[#1F2937]">
-                  Recent Enquiries
+            <div className="rounded-2xl border border-black/[0.07] bg-white">
+              <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-4">
+                <h2 className="text-base font-semibold text-[#111317]">
+                  Latest enquiries
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setActiveTab("enquiries")}
-                  className="text-xs font-semibold text-[#E50914] hover:underline"
+                  onClick={() => goToTab("enquiries")}
+                  className="text-sm font-semibold text-[#EA580C] hover:underline"
                 >
-                  View All
+                  View all
                 </button>
               </div>
-              <div className="divide-y divide-[#E5E7EB]">
-                {enquiries.slice(0, 5).map((enq) => (
-                  <div
-                    key={enq.id}
-                    className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#1F2937]">
-                        {enq.name} &bull;{" "}
-                        <span className="font-normal text-[#6B7280]">
-                          {enq.company}
-                        </span>
-                      </p>
-                      <p className="text-xs text-[#4B5563]">
-                        {enq.productName} ({enq.quantity})
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center rounded bg-[#F8FAFC] border border-[#E5E7EB] px-2.5 py-1 text-xs font-semibold text-[#1F2937]">
-                      {enq.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {enquiries.length === 0 ? (
+                <div className="px-5 py-8">
+                  <p className="text-sm text-[#7C828E]">No enquiries yet.</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#E2E5EC]">
+                  {enquiries.slice(0, 5).map((enq) => (
+                    <button
+                      key={enq.id}
+                      type="button"
+                      onClick={() => goToTab("enquiries")}
+                      className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left hover:bg-[#F4F5F7]/80"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#111317]">
+                          {enq.name}
+                          {enq.company ? (
+                            <span className="font-normal text-[#7C828E]">
+                              {" "}
+                              · {enq.company}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-xs text-[#4E535E]">
+                          {enq.productName || "General"} · {enq.createdAt}
+                        </p>
+                      </div>
+                      <StatusBadge status={enq.status} />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
 
-        {/* PRODUCTS MANAGEMENT */}
         {activeTab === "products" && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-bold text-[#1F2937]">
-                Product Management
-              </h1>
-              <button
-                type="button"
-                onClick={openNewProduct}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#E50914] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C80711]"
-              >
-                <Plus className="h-4 w-4" />
-                Add Product
-              </button>
-            </div>
+            <PageHeader
+              title="Products"
+              action={
+                <button
+                  type="button"
+                  onClick={openNewProduct}
+                  className="admin-btn-primary !px-4 !py-2.5 text-sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add product
+                </button>
+              }
+            />
 
             {showProductForm && (
               <form
                 onSubmit={handleSaveProduct}
-                className="rounded-lg border border-[#E5E7EB] bg-white p-6 space-y-4"
+                noValidate
+                className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-5"
               >
-                <h2 className="text-base font-semibold text-[#1F2937]">
-                  {editingProduct ? "Edit Product" : "Add New Product"}
+                <h2 className="text-lg font-semibold text-[#111317]">
+                  {editingProduct ? "Edit product" : "Add product"}
                 </h2>
+                {productFormError ? (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600">
+                    {productFormError}
+                  </div>
+                ) : null}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <input
-                    required
-                    value={pSku}
-                    onChange={(e) => setPSku(e.target.value)}
-                    placeholder="SKU"
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                  />
-                  <input
-                    required
-                    value={pName}
-                    onChange={(e) => setPName(e.target.value)}
-                    placeholder="Product Name"
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                  />
-                  <select
-                    value={pBrand}
-                    onChange={(e) => setPBrand(e.target.value)}
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                  >
-                    {brands.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
+                  <div>
+                    <label className="admin-label">SKU *</label>
+                    <input
+                      value={pSku}
+                      onChange={(e) => setPSku(e.target.value)}
+                      placeholder="NX-ENG-780T"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Name *</label>
+                    <input
+                      value={pName}
+                      onChange={(e) => setPName(e.target.value)}
+                      placeholder="Product name"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Brand</label>
+                    <select
+                      value={pBrand}
+                      onChange={(e) => setPBrand(e.target.value)}
+                      className="admin-input"
+                    >
+                      {brands.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  <select
-                    value={pCategory}
-                    onChange={(e) => setPCategory(e.target.value)}
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label className="admin-label">Category</label>
+                    <select
+                      value={pCategory}
+                      onChange={(e) => setPCategory(e.target.value)}
+                      className="admin-input"
+                    >
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="admin-label">Aircraft type</label>
+                    <select
+                      value={pIndustry}
+                      onChange={(e) =>
+                        setPIndustry(e.target.value as ProductIndustry)
+                      }
+                      className="admin-input"
+                    >
+                      <option value="Commercial">Commercial</option>
+                      <option value="Regional & Business">
+                        Regional & Business
                       </option>
-                    ))}
-                  </select>
-                  <select
-                    value={pIndustry}
-                    onChange={(e) =>
-                      setPIndustry(
-                        e.target.value as "Aviation" | "Automobile" | "Both"
-                      )
-                    }
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                  >
-                    <option value="Aviation">Aviation</option>
-                    <option value="Automobile">Automobile</option>
-                    <option value="Both">Both Industries</option>
-                  </select>
+                      <option value="All Aircraft">All Aircraft</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="admin-label">Price (₹) *</label>
+                    <input
+                      value={pPrice}
+                      onChange={(e) => setPPrice(e.target.value)}
+                      placeholder="₹1,00,000 – ₹1,50,000 / unit"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">MOQ *</label>
+                    <input
+                      value={pMoq}
+                      onChange={(e) => setPMoq(e.target.value)}
+                      placeholder="1 unit"
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="admin-label">Lead time *</label>
                   <input
-                    value={pPrice}
-                    onChange={(e) => setPPrice(e.target.value)}
-                    placeholder="Price Range"
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                  />
-                  <input
-                    value={pMoq}
-                    onChange={(e) => setPMoq(e.target.value)}
-                    placeholder="MOQ"
-                    className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                    value={pLeadTime}
+                    onChange={(e) => setPLeadTime(e.target.value)}
+                    placeholder="2–4 business days"
+                    className="admin-input"
                   />
                 </div>
 
-                <input
-                  required
-                  value={pShortDesc}
-                  onChange={(e) => setPShortDesc(e.target.value)}
-                  placeholder="Short Description"
-                  className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                />
+                <div>
+                  <label className="admin-label">Short description *</label>
+                  <input
+                    value={pShortDesc}
+                    onChange={(e) => setPShortDesc(e.target.value)}
+                    placeholder="Short description"
+                    className="admin-input"
+                  />
+                </div>
 
-                <textarea
-                  rows={3}
-                  value={pDesc}
-                  onChange={(e) => setPDesc(e.target.value)}
-                  placeholder="Full Product Description"
-                  className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                />
+                <div>
+                  <label className="admin-label">Description</label>
+                  <textarea
+                    rows={3}
+                    value={pDesc}
+                    onChange={(e) => setPDesc(e.target.value)}
+                    placeholder="Description"
+                    className="admin-input"
+                  />
+                </div>
 
-                <textarea
-                  rows={3}
-                  value={pSpecsText}
-                  onChange={(e) => setPSpecsText(e.target.value)}
-                  placeholder="Technical Specifications (Label: Value per line)"
-                  className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-                />
+                <div>
+                  <label className="admin-label">Specs (Label: Value)</label>
+                  <textarea
+                    rows={3}
+                    value={pSpecsText}
+                    onChange={(e) => setPSpecsText(e.target.value)}
+                    placeholder="Certification: FAA 8130-3"
+                    className="admin-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="admin-label">Applications (one per line)</label>
+                  <textarea
+                    rows={3}
+                    value={pApplicationsText}
+                    onChange={(e) => setPApplicationsText(e.target.value)}
+                    placeholder="Commercial Narrow-Body Turbofans"
+                    className="admin-input"
+                  />
+                </div>
 
                 <div className="space-y-3">
-                  <label className="block text-xs font-medium text-[#1F2937]">
-                    Product Images ({pImages.length})
-                  </label>
+                  <label className="admin-label">Images ({pImages.length})</label>
                   <div className="flex flex-wrap gap-3">
                     {pImages.map((imgSrc, idx) => (
                       <div
                         key={idx}
-                        className="relative h-20 w-24 rounded-lg border border-[#E5E7EB] overflow-hidden bg-[#F8FAFC]"
+                        className="relative h-20 w-24 rounded-xl border border-black/[0.08] overflow-hidden bg-[#F4F5F7]"
                       >
                         <img
                           src={imgSrc}
@@ -694,17 +1023,17 @@ export default function App() {
                           type="button"
                           onClick={() =>
                             setPImages((prev) =>
-                              prev.filter((_, i) => i !== idx)
+                              prev.filter((_, i) => i !== idx),
                             )
                           }
-                          className="absolute top-1 right-1 h-5 w-5 rounded-full bg-[#1F2937]/80 text-white text-xs flex items-center justify-center hover:bg-[#E50914]"
+                          className="absolute top-1 right-1 h-5 w-5 rounded-full bg-[#111317]/80 text-white text-xs flex items-center justify-center hover:bg-[#EA580C]"
                           title="Remove image"
                         >
                           &times;
                         </button>
                       </div>
                     ))}
-                    <label className="h-20 w-28 rounded-lg border-2 border-dashed border-[#E5E7EB] hover:border-[#E50914] bg-[#F8FAFC] flex flex-col items-center justify-center cursor-pointer text-xs font-medium text-[#4B5563] hover:text-[#E50914] transition-colors">
+                    <label className="h-20 w-28 rounded-xl border-2 border-dashed border-black/[0.1] hover:border-[#EA580C] bg-[#F4F5F7] flex flex-col items-center justify-center cursor-pointer text-xs font-medium text-[#4E535E] hover:text-[#EA580C] transition-colors">
                       <Plus className="h-4 w-4 mb-1" />
                       Upload
                       <input
@@ -718,36 +1047,50 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6 text-sm">
-                  <label className="inline-flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={pFeatured}
-                      onChange={(e) => setPFeatured(e.target.checked)}
-                    />
-                    Featured Product
-                  </label>
-                  <label className="inline-flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={pPublished}
-                      onChange={(e) => setPPublished(e.target.checked)}
-                    />
-                    Published
-                  </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="admin-label">Stock *</label>
+                    <select
+                      value={pInStock ? "in" : "out"}
+                      onChange={(e) => setPInStock(e.target.value === "in")}
+                      className="admin-input"
+                    >
+                      <option value="in">In Stock</option>
+                      <option value="out">Out of Stock</option>
+                    </select>
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <label className="inline-flex items-center gap-2 text-sm text-[#4E535E]">
+                      <input
+                        type="checkbox"
+                        checked={pPublished}
+                        onChange={(e) => setPPublished(e.target.checked)}
+                        className="accent-[#EA580C]"
+                      />
+                      Published
+                    </label>
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <label className="inline-flex items-center gap-2 text-sm text-[#4E535E]">
+                      <input
+                        type="checkbox"
+                        checked={pFeatured}
+                        onChange={(e) => setPFeatured(e.target.checked)}
+                        className="accent-[#EA580C]"
+                      />
+                      Featured
+                    </label>
+                  </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    className="rounded-md bg-[#E50914] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C80711]"
-                  >
-                    Save Product
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <button type="submit" className="admin-btn-primary">
+                    Save product
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowProductForm(false)}
-                    className="rounded-md border border-[#E5E7EB] px-4 py-2 text-xs font-semibold text-[#1F2937]"
+                    className="rounded-xl border border-black/[0.1] px-5 py-3 text-sm font-semibold text-[#111317] hover:bg-[#F4F5F7] transition-colors"
                   >
                     Cancel
                   </button>
@@ -755,275 +1098,470 @@ export default function App() {
               </form>
             )}
 
-            <div className="rounded-lg border border-[#E5E7EB] bg-white overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#F8FAFC] border-b border-[#E5E7EB] text-xs font-semibold uppercase text-[#6B7280]">
-                  <tr>
-                    <th className="px-5 py-3">SKU</th>
-                    <th className="px-5 py-3">Product</th>
-                    <th className="px-5 py-3">Category</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
-                  {products.map((p) => (
-                    <tr key={p.id}>
-                      <td className="px-5 py-3.5 text-xs text-[#6B7280]">
-                        {p.sku}
-                      </td>
-                      <td className="px-5 py-3.5 font-semibold text-[#1F2937]">
-                        {p.name}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-[#4B5563]">
-                        {p.category}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePublish(p)}
-                          className={`rounded px-2.5 py-1 text-xs font-semibold ${
-                            p.published
-                              ? "bg-[#1F2937] text-white"
-                              : "bg-[#F8FAFC] text-[#6B7280] border border-[#E5E7EB]"
-                          }`}
-                        >
-                          {p.published ? "Published" : "Draft"}
-                        </button>
-                      </td>
-                      <td className="px-5 py-3.5 text-right space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditProduct(p)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#1F2937] hover:underline"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProduct(p.id)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#E50914] hover:underline"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="rounded-2xl border border-[#E2E5EC] bg-white overflow-hidden">
+              <div className="border-b border-[#E2E5EC] px-4 py-3">
+                <input
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Search..."
+                  className="admin-input"
+                />
+              </div>
+              {filteredProducts.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState
+                    title={products.length === 0 ? "No products" : "No matches"}
+                  />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-[#F4F5F7] border-b border-[#E2E5EC] text-xs font-semibold text-[#7C828E]">
+                      <tr>
+                        <th className="px-4 py-3">SKU</th>
+                        <th className="px-4 py-3">Product</th>
+                        <th className="px-4 py-3">Category</th>
+                        <th className="px-4 py-3">Stock</th>
+                        <th className="px-4 py-3">Website</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E5EC]">
+                      {filteredProducts.map((p) => (
+                        <tr key={p.id} className="hover:bg-[#F4F5F7]/70">
+                          <td className="px-4 py-3.5 text-xs text-[#7C828E]">
+                            {p.sku}
+                          </td>
+                          <td className="px-4 py-3.5 font-medium text-[#111317]">
+                            {p.name}
+                          </td>
+                          <td className="px-4 py-3.5 text-xs text-[#4E535E]">
+                            {p.category}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStock(p)}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                                p.inStock
+                                  ? "bg-[#ECFDF3] text-[#15803D]"
+                                  : "bg-[#FEF2F2] text-[#B91C1C]"
+                              }`}
+                            >
+                              {p.inStock ? "In Stock" : "Out of Stock"}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePublish(p)}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                                p.published
+                                  ? "bg-[#ECFDF3] text-[#15803D]"
+                                  : "bg-[#F4F5F7] text-[#7C828E] border border-[#E2E5EC]"
+                              }`}
+                            >
+                              {p.published ? "Live" : "Hidden"}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-3">
+                            <button
+                              type="button"
+                              onClick={() => openEditProduct(p)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#111317] hover:underline"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(p.id)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#C2410C] hover:underline"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
 
-        {/* CATEGORIES */}
         {activeTab === "categories" && (
           <div className="space-y-6 max-w-3xl">
-            <h1 className="text-2xl font-bold text-[#1F2937]">Categories</h1>
+            <PageHeader title="Categories" />
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await apiFetch("/api/admin/categories", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    name: newCatName,
-                    description: newCatDesc,
-                  }),
-                });
-                setNewCatName("");
-                setNewCatDesc("");
-                await loadAll();
+                setCategoryFormError("");
+                const name = newCatName.trim();
+                if (!name || name.length < 2) {
+                  setCategoryFormError("Category name is required.");
+                  return;
+                }
+                if (
+                  categories.some(
+                    (c) => c.name.toLowerCase() === name.toLowerCase(),
+                  )
+                ) {
+                  setCategoryFormError("This category already exists.");
+                  return;
+                }
+                try {
+                  await apiFetch("/api/admin/categories", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      name,
+                      description: newCatDesc.trim(),
+                    }),
+                  });
+                  setNewCatName("");
+                  setNewCatDesc("");
+                  await loadAll();
+                } catch (err) {
+                  setCategoryFormError(
+                    err instanceof Error
+                      ? err.message
+                      : "Could not add category.",
+                  );
+                }
               }}
-              className="rounded-lg border border-[#E5E7EB] bg-white p-5 space-y-3"
+              noValidate
+              className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-4"
             >
-              <input
-                required
-                value={newCatName}
-                onChange={(e) => setNewCatName(e.target.value)}
-                placeholder="New Category Name"
-                className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-              />
-              <input
-                value={newCatDesc}
-                onChange={(e) => setNewCatDesc(e.target.value)}
-                placeholder="Short Description"
-                className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                className="rounded-md bg-[#E50914] px-4 py-2 text-xs font-semibold text-white"
-              >
-                Add Category
+              {categoryFormError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600">
+                  {categoryFormError}
+                </div>
+              ) : null}
+              <div>
+                <label className="admin-label">Name *</label>
+                <input
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="Category name"
+                  className="admin-input"
+                />
+              </div>
+              <div>
+                <label className="admin-label">Description</label>
+                <input
+                  value={newCatDesc}
+                  onChange={(e) => setNewCatDesc(e.target.value)}
+                  placeholder="Description"
+                  className="admin-input"
+                />
+              </div>
+              <button type="submit" className="admin-btn-primary">
+                Add category
               </button>
             </form>
 
-            <div className="rounded-lg border border-[#E5E7EB] bg-white divide-y divide-[#E5E7EB]">
-              {categories.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-4 flex items-center justify-between"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-[#1F2937]">
-                      {c.name}
-                    </p>
-                    <p className="text-xs text-[#6B7280]">{c.description}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await apiFetch(`/api/admin/categories/${c.id}`, {
-                        method: "DELETE",
-                      });
-                      await loadAll();
-                    }}
-                    className="text-xs font-medium text-[#E50914]"
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ENQUIRIES & CONTACT MESSAGES */}
-        {(activeTab === "enquiries" || activeTab === "messages") && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-bold text-[#1F2937]">
-                {activeTab === "messages"
-                  ? "Contact Messages"
-                  : "Product Enquiries"}
-              </h1>
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1F2937] px-4 py-2 text-xs font-semibold text-white hover:bg-[#111827]"
-              >
-                <Download className="h-4 w-4" />
-                Export CSV
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {enquiries
-                .filter((e) =>
-                  activeTab === "messages" ? e.type === "contact" : true
-                )
-                .map((enq) => (
+            {categories.length === 0 ? (
+              <EmptyState title="No categories" />
+            ) : (
+              <div className="rounded-2xl border border-[#E2E5EC] bg-white divide-y divide-[#E2E5EC]">
+                {categories.map((c) => (
                   <div
-                    key={enq.id}
-                    className="rounded-lg border border-[#E5E7EB] bg-white p-6 space-y-4"
+                    key={c.id}
+                    className="p-4 flex items-center justify-between gap-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-semibold text-[#E50914]">
-                          {enq.id} &bull; {enq.createdAt}
-                        </p>
-                        <h3 className="text-base font-semibold text-[#1F2937]">
-                          {enq.name}{" "}
-                          <span className="font-normal text-[#6B7280]">
-                            ({enq.company || "Direct"})
-                          </span>
-                        </h3>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4B5563]">
-                          <span>
-                            <strong className="text-[#1F2937]">Email:</strong>{" "}
-                            {enq.email}
-                          </span>
-                          <span>
-                            <strong className="text-[#1F2937]">Phone:</strong>{" "}
-                            {enq.phone || "Not provided"}
-                          </span>
-                          <span>
-                            <strong className="text-[#1F2937]">Product:</strong>{" "}
-                            {enq.productName || "General Enquiry"}
-                          </span>
-                          <span>
-                            <strong className="text-[#1F2937]">Qty:</strong>{" "}
-                            {enq.quantity}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <a
-                          href={`mailto:${enq.email}`}
-                          className="inline-flex items-center gap-1 rounded border border-[#E5E7EB] px-2.5 py-1.5 text-xs font-medium text-[#1F2937]"
-                        >
-                          <Mail className="h-3.5 w-3.5" />
-                          Email
-                        </a>
-                        {enq.phone && (
-                          <a
-                            href={`tel:${enq.phone}`}
-                            className="inline-flex items-center gap-1 rounded border border-[#E5E7EB] px-2.5 py-1.5 text-xs font-medium text-[#1F2937]"
-                          >
-                            <Phone className="h-3.5 w-3.5" />
-                            Call
-                          </a>
-                        )}
-                        <select
-                          value={enq.status}
-                          onChange={(e) =>
-                            handleUpdateEnquiry(enq.id, {
-                              status: e.target.value as Enquiry["status"],
-                            })
-                          }
-                          className="rounded border border-[#E5E7EB] px-2.5 py-1.5 text-xs font-semibold text-[#1F2937]"
-                        >
-                          <option value="New">New</option>
-                          <option value="In Review">In Review</option>
-                          <option value="Quoted">Quoted</option>
-                          <option value="Closed">Closed</option>
-                        </select>
-                      </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#111317]">
+                        {c.name}
+                      </p>
+                      <p className="text-xs text-[#7C828E]">
+                        {c.description || "No description"}
+                      </p>
                     </div>
-
-                    <p className="text-sm text-[#4B5563] bg-[#F8FAFC] p-3 rounded border border-[#E5E7EB]">
-                      {enq.message}
-                    </p>
-
-                    <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-[#6B7280] shrink-0" />
-                      <input
-                        type="text"
-                        defaultValue={enq.internalNotes}
-                        onBlur={(e) =>
-                          handleUpdateEnquiry(enq.id, {
-                            internalNotes: e.target.value,
-                          })
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            `Delete category "${c.name}"?`,
+                          )
+                        ) {
+                          return;
                         }
-                        placeholder="Add internal team note (auto-saves on blur)..."
-                        className="w-full rounded border border-[#E5E7EB] px-3 py-1.5 text-xs text-[#1F2937]"
-                      />
-                    </div>
+                        await apiFetch(`/api/admin/categories/${c.id}`, {
+                          method: "DELETE",
+                        });
+                        await loadAll();
+                      }}
+                      className="text-xs font-medium text-[#C2410C] hover:underline"
+                    >
+                      Delete
+                    </button>
                   </div>
                 ))}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* WEBSITE CONTENT & SETTINGS */}
-        {(activeTab === "content" || activeTab === "settings") &&
-          brandSettings && (
-            <form
-              onSubmit={handleSaveBrandSettings}
-              className="rounded-lg border border-[#E5E7EB] bg-white p-6 sm:p-8 max-w-3xl space-y-5"
-            >
-              <h1 className="text-xl font-bold text-[#1F2937]">
-                {activeTab === "content"
-                  ? "Website Content & Company Info"
-                  : "Brand & Logo Settings"}
-              </h1>
+        {activeTab === "enquiries" && (
+          <div className="space-y-5">
+            <PageHeader
+              title="Enquiries"
+              action={
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#111317] px-4 py-2.5 text-sm font-semibold text-white hover:bg-black"
+                >
+                  <Download className="h-4 w-4" />
+                  Export CSV
+                </button>
+              }
+            />
 
+            {(() => {
+              const source = enquiries;
+              const statusTabs: Array<"All" | Enquiry["status"]> = [
+                "All",
+                "New",
+                "In Review",
+                "Quoted",
+                "Closed",
+              ];
+              const list = source.filter((enq) => {
+                if (
+                  enquiryStatusFilter !== "All" &&
+                  enq.status !== enquiryStatusFilter
+                ) {
+                  return false;
+                }
+                const q = enquirySearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  enq.name.toLowerCase().includes(q) ||
+                  enq.email.toLowerCase().includes(q) ||
+                  enq.company.toLowerCase().includes(q) ||
+                  (enq.productName || "").toLowerCase().includes(q) ||
+                  enq.id.toLowerCase().includes(q)
+                );
+              });
+
+              return (
+                <>
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex flex-wrap gap-1.5">
+                      {statusTabs.map((status) => {
+                        const count =
+                          status === "All"
+                            ? source.length
+                            : source.filter((e) => e.status === status).length;
+                        const active = enquiryStatusFilter === status;
+                        return (
+                          <button
+                            key={status}
+                            type="button"
+                            onClick={() => setEnquiryStatusFilter(status)}
+                            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                              active
+                                ? "bg-[#111317] text-white"
+                                : "bg-white border border-[#E2E5EC] text-[#4E535E] hover:border-[#111317]/30"
+                            }`}
+                          >
+                            {status}
+                            <span className="ml-1.5 opacity-70">{count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input
+                      value={enquirySearch}
+                      onChange={(e) => setEnquirySearch(e.target.value)}
+                      placeholder="Search name, email, product..."
+                      className="admin-input lg:max-w-xs"
+                    />
+                  </div>
+
+                  {source.length === 0 ? (
+                    <EmptyState title="No enquiries" />
+                  ) : list.length === 0 ? (
+                    <EmptyState title="No matches" />
+                  ) : (
+                    <div className="space-y-3">
+                      {list.map((enq) => {
+                        const whatsapp = enq.phone?.replace(/[^0-9]/g, "");
+                        return (
+                          <div
+                            key={enq.id}
+                            className={`rounded-2xl border bg-white overflow-hidden ${
+                              enq.status === "New"
+                                ? "border-[#EA580C]/35"
+                                : "border-[#E2E5EC]"
+                            }`}
+                          >
+                            <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
+                              <div className="min-w-0 flex-1 space-y-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <StatusBadge status={enq.status} />
+                                  <span className="text-xs text-[#7C828E]">
+                                    {enq.id}
+                                  </span>
+                                  <span className="text-xs text-[#7C828E]">
+                                    {enq.createdAt}
+                                  </span>
+                                </div>
+
+                                <div>
+                                  <h3 className="text-base font-semibold text-[#111317]">
+                                    {enq.name}
+                                  </h3>
+                                  {enq.company ? (
+                                    <p className="text-sm text-[#7C828E]">
+                                      {enq.company}
+                                    </p>
+                                  ) : null}
+                                </div>
+
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                  <a
+                                    href={`mailto:${enq.email}`}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-[#F4F5F7] px-3 py-2 text-sm text-[#111317] hover:bg-[#EAECEF]"
+                                  >
+                                    <Mail className="h-3.5 w-3.5 text-[#7C828E] shrink-0" />
+                                    <span className="truncate">{enq.email}</span>
+                                  </a>
+                                  {enq.phone ? (
+                                    <a
+                                      href={`tel:${enq.phone}`}
+                                      className="inline-flex items-center gap-2 rounded-xl bg-[#F4F5F7] px-3 py-2 text-sm text-[#111317] hover:bg-[#EAECEF]"
+                                    >
+                                      <Phone className="h-3.5 w-3.5 text-[#7C828E] shrink-0" />
+                                      <span>{enq.phone}</span>
+                                    </a>
+                                  ) : (
+                                    <div className="inline-flex items-center gap-2 rounded-xl bg-[#F4F5F7] px-3 py-2 text-sm text-[#7C828E]">
+                                      <Phone className="h-3.5 w-3.5 shrink-0" />
+                                      No phone
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="rounded-xl border border-[#E2E5EC] px-3 py-2.5">
+                                  <p className="text-sm font-medium text-[#111317]">
+                                    {enq.productName || "General enquiry"}
+                                  </p>
+                                  <p className="mt-0.5 text-xs text-[#7C828E]">
+                                    Qty: {enq.quantity || "-"}
+                                  </p>
+                                </div>
+
+                                {enq.message ? (
+                                  <p className="text-sm leading-relaxed text-[#4E535E]">
+                                    {enq.message}
+                                  </p>
+                                ) : null}
+                              </div>
+
+                              <div className="flex w-full flex-col gap-2 lg:w-44 shrink-0">
+                                <label className="admin-label mb-0">Status</label>
+                                <select
+                                  value={enq.status}
+                                  onChange={(e) =>
+                                    handleUpdateEnquiry(enq.id, {
+                                      status: e.target
+                                        .value as Enquiry["status"],
+                                    })
+                                  }
+                                  className="admin-input"
+                                >
+                                  <option value="New">New</option>
+                                  <option value="In Review">In Review</option>
+                                  <option value="Quoted">Quoted</option>
+                                  <option value="Closed">Closed</option>
+                                </select>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                  <a
+                                    href={`mailto:${enq.email}`}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E5EC] px-3 py-2 text-xs font-semibold text-[#111317] hover:bg-[#F4F5F7]"
+                                  >
+                                    <Mail className="h-3.5 w-3.5" />
+                                    Email
+                                  </a>
+                                  {enq.phone ? (
+                                    <a
+                                      href={`tel:${enq.phone}`}
+                                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E5EC] px-3 py-2 text-xs font-semibold text-[#111317] hover:bg-[#F4F5F7]"
+                                    >
+                                      <Phone className="h-3.5 w-3.5" />
+                                      Call
+                                    </a>
+                                  ) : (
+                                    <span className="inline-flex items-center justify-center rounded-xl border border-dashed border-[#E2E5EC] px-3 py-2 text-xs text-[#7C828E]">
+                                      No call
+                                    </span>
+                                  )}
+                                </div>
+
+                                {whatsapp ? (
+                                  <a
+                                    href={`https://wa.me/${whatsapp}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111317] px-3 py-2 text-xs font-semibold text-white hover:bg-black"
+                                  >
+                                    <MessageCircle className="h-3.5 w-3.5" />
+                                    WhatsApp
+                                  </a>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <div className="border-t border-[#E2E5EC] bg-[#F4F5F7]/70 px-4 py-3 sm:px-5">
+                              <div className="flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-[#7C828E] shrink-0" />
+                                <input
+                                  type="text"
+                                  defaultValue={enq.internalNotes}
+                                  onBlur={(e) =>
+                                    handleUpdateEnquiry(enq.id, {
+                                      internalNotes: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Add note..."
+                                  className="admin-input !bg-white"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        )}
+
+        {activeTab === "website" && brandSettings && (
+          <form
+            onSubmit={handleSaveBrandSettings}
+            noValidate
+            className="max-w-3xl space-y-6"
+          >
+            <PageHeader title="Website" />
+
+            <div className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-5">
+              {websiteFormError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600">
+                  {websiteFormError}
+                </div>
+              ) : null}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                    Legal Company Name
-                  </label>
+                  <label className="admin-label">Company name *</label>
                   <input
                     value={brandSettings.companyName}
                     onChange={(e) =>
@@ -1032,13 +1570,11 @@ export default function App() {
                         companyName: e.target.value,
                       })
                     }
-                    className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                    className="admin-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                    Tagline
-                  </label>
+                  <label className="admin-label">Tagline</label>
                   <input
                     value={brandSettings.tagline}
                     onChange={(e) =>
@@ -1047,17 +1583,16 @@ export default function App() {
                         tagline: e.target.value,
                       })
                     }
-                    className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                    className="admin-input"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                    Contact Email
-                  </label>
+                  <label className="admin-label">Email *</label>
                   <input
+                    type="email"
                     value={brandSettings.contactEmail}
                     onChange={(e) =>
                       setBrandSettings({
@@ -1065,13 +1600,11 @@ export default function App() {
                         contactEmail: e.target.value,
                       })
                     }
-                    className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                    className="admin-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                    Phone
-                  </label>
+                  <label className="admin-label">Phone *</label>
                   <input
                     value={brandSettings.contactPhone}
                     onChange={(e) =>
@@ -1080,13 +1613,11 @@ export default function App() {
                         contactPhone: e.target.value,
                       })
                     }
-                    className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                    className="admin-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                    WhatsApp
-                  </label>
+                  <label className="admin-label">WhatsApp *</label>
                   <input
                     value={brandSettings.whatsapp}
                     onChange={(e) =>
@@ -1095,15 +1626,13 @@ export default function App() {
                         whatsapp: e.target.value,
                       })
                     }
-                    className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                    className="admin-input"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                  Business Address
-                </label>
+                <label className="admin-label">Business address *</label>
                 <input
                   value={brandSettings.address}
                   onChange={(e) =>
@@ -1112,14 +1641,12 @@ export default function App() {
                       address: e.target.value,
                     })
                   }
-                  className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                  className="admin-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#1F2937] mb-1">
-                  Registered Address
-                </label>
+                <label className="admin-label">Registered address *</label>
                 <input
                   value={brandSettings.registeredAddress}
                   onChange={(e) =>
@@ -1128,25 +1655,54 @@ export default function App() {
                       registeredAddress: e.target.value,
                     })
                   }
-                  className="w-full rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
+                  className="admin-input"
                 />
               </div>
 
-              <div className="flex items-center gap-4">
-                <button
-                  type="submit"
-                  className="rounded-md bg-[#E50914] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C80711]"
-                >
-                  Save Changes
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="admin-label">Light logo</label>
+                  <input
+                    value={brandSettings.lightLogoUrl}
+                    onChange={(e) =>
+                      setBrandSettings({
+                        ...brandSettings,
+                        lightLogoUrl: e.target.value,
+                      })
+                    }
+                    placeholder="/images/logo-light.png"
+                    className="admin-input"
+                  />
+                </div>
+                <div>
+                  <label className="admin-label">Dark logo</label>
+                  <input
+                    value={brandSettings.darkLogoUrl}
+                    onChange={(e) =>
+                      setBrandSettings({
+                        ...brandSettings,
+                        darkLogoUrl: e.target.value,
+                      })
+                    }
+                    placeholder="/images/logo-dark.png"
+                    className="admin-input"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <button type="submit" className="admin-btn-primary">
+                  Save changes
                 </button>
-                {savedNotice && (
-                  <span className="text-xs font-semibold text-[#1F2937]">
+                {savedNotice ? (
+                  <span className="text-sm font-medium text-[#15803D]">
                     {savedNotice}
                   </span>
-                )}
+                ) : null}
               </div>
-            </form>
-          )}
+            </div>
+          </form>
+        )}
       </main>
     </div>
   );

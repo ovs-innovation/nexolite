@@ -113,7 +113,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Single-crystal nickel superalloy HPT Stage-1 blades with thermal barrier coating for narrow-body turbofan engines.",
     description:
       "Engineered for commercial turbofan hot-section overhauls, our NEXOLITE HPT Stage-1 blade sets offer superior creep resistance, precision internal cooling channels, and full dual-release traceability.",
-    priceRange: "$4,200 – $5,800 / set",
+    priceRange: "₹3,50,000 – ₹4,80,000 / set",
     moq: "1 matched set",
     leadTime: "3–5 business days",
     inStock: true,
@@ -141,7 +141,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "High-energy carbon-carbon brake stack engineered for rapid thermal dissipation and extended landing cycles.",
     description:
       "Built for high-utilization commercial airliners, the NX-LGD-410C carbon multi-disc assembly minimizes landing weight while delivering reliable stopping energy across short-turnaround routes.",
-    priceRange: "$6,800 – $8,400 / unit",
+    priceRange: "₹5,65,000 – ₹7,00,000 / unit",
     moq: "2 assemblies",
     leadTime: "2–4 business days",
     inStock: true,
@@ -169,7 +169,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Precision flight-control and landing gear hydraulic actuator built to withstand high-frequency pressure cycling.",
     description:
       "Machined from forged aerospace aluminum with corrosion-resistant stainless steel rams, the NX-HYD-3000P actuator delivers leak-free actuation for landing gear doors, flaps, and primary flight surfaces.",
-    priceRange: "$2,450 – $3,100 / unit",
+    priceRange: "₹2,05,000 – ₹2,55,000 / unit",
     moq: "1 unit",
     leadTime: "2–3 business days",
     inStock: true,
@@ -197,7 +197,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Certified Ti-6Al-4V aerospace structural bolts, hi-lok pins, self-locking nuts, and shear rivets for airframe assembly.",
     description:
       "Curated for heavy C/D-check airframe maintenance and structural repairs, every NEXOLITE titanium fastener kit ships with complete mill test reports, lot traceability, and Certificate of Conformity.",
-    priceRange: "$340 – $490 / kit",
+    priceRange: "₹28,000 – ₹41,000 / kit",
     moq: "5 kits",
     leadTime: "24–48 hours",
     inStock: true,
@@ -225,7 +225,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Anti-ice electrically heated pitot-static sensor delivering accurate airspeed and altitude readings in all weather.",
     description:
       "Qualified to DO-160G environmental standards, the NX-AVN-520P air data probe features rapid-response anti-icing elements and precision pressure ports for commercial and regional jet flight decks.",
-    priceRange: "$1,850 – $2,300 / unit",
+    priceRange: "₹1,55,000 – ₹1,90,000 / unit",
     moq: "1 unit",
     leadTime: "2–4 business days",
     inStock: true,
@@ -253,7 +253,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "High-reliability auxiliary power unit starter-generator and dual-channel igniter assembly for rapid gate turnarounds.",
     description:
       "Built for dependable cold-soak starts and continuous electrical load support, the NX-ENG-240APU module comes bench-tested with full release documentation and immediate AOG stock availability.",
-    priceRange: "$3,100 – $4,050 / unit",
+    priceRange: "₹2,55,000 – ₹3,35,000 / unit",
     moq: "1 unit",
     leadTime: "2–3 business days",
     inStock: true,

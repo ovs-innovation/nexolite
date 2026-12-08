@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { Product } from "@/data/nexoliteData";
 import { useBrand } from "@/context/BrandContext";
 
@@ -38,18 +37,23 @@ export function ProductCard({ product }: ProductCardProps) {
             </h3>
           </Link>
 
-          {/* Single Compact Rating + Stock Row */}
-          <div className="mt-2 flex items-center gap-2">
-            <span className="inline-flex items-center gap-0.5 rounded-[3px] bg-[#388E3C] px-1.5 py-[1px] text-[11px] font-semibold text-white shrink-0">
-              <span>4.9</span>
-              <Star className="h-2.5 w-2.5 fill-white text-white" />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center rounded-[3px] px-1.5 py-[2px] text-[11px] font-semibold ${
+                product.inStock
+                  ? "bg-[#E8F5E9] text-[#2E7D32]"
+                  : "bg-[#FFEBEE] text-[#C62828]"
+              }`}
+            >
+              {product.inStock ? "In Stock" : "Out of Stock"}
             </span>
-            {product.inStock && (
-              <span className="text-[11.5px] font-medium text-[#388E3C]">
-                In Stock
-              </span>
-            )}
           </div>
+
+          {product.priceRange ? (
+            <p className="mt-1.5 text-[13px] font-semibold text-[#212121]">
+              {product.priceRange}
+            </p>
+          ) : null}
         </div>
 
         {/* Crisp Classic E-Commerce Enquiry CTA */}

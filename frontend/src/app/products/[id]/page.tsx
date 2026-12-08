@@ -145,7 +145,7 @@ export default function ProductDetailsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-gray-100">
                   <div className="rounded-lg bg-[#FAFAFA] border border-gray-200/80 p-3.5">
                     <p className="text-[11px] text-gray-500">
-                      Estimated Unit Price
+                      Estimated Price
                     </p>
                     <p className="mt-1 text-sm font-bold text-gray-900">
                       {product.priceRange}
