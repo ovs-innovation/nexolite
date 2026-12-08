@@ -1,10 +1,36 @@
+import "dotenv/config";
+import { v2 as cloudinary } from "cloudinary";
 import cors from "cors";
 import express from "express";
 import { readDb, writeDb, Product, Enquiry } from "./db.js";
 import { requireAdmin, signAdminToken } from "./middleware/auth.js";
+import {
+  CategoryModel,
+  cleanDoc,
+  connectMongo,
+  EnquiryModel,
+  isMongoConnected,
+  ProductModel,
+  SiteConfigModel,
+} from "./mongo.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
+const cloudinaryUrl = process.env.CLOUDINARY_URL
+  ? new URL(process.env.CLOUDINARY_URL)
+  : null;
+const cloudinaryCredentials = {
+  cloud_name:
+    cloudinaryUrl?.hostname || process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: cloudinaryUrl
+    ? decodeURIComponent(cloudinaryUrl.username)
+    : process.env.CLOUDINARY_API_KEY,
+  api_secret: cloudinaryUrl
+    ? decodeURIComponent(cloudinaryUrl.password)
+    : process.env.CLOUDINARY_API_SECRET,
+};
+
+cloudinary.config(cloudinaryCredentials);
 
 const ALLOWED_ORIGINS = (
   process.env.CORS_ORIGINS ||
@@ -29,29 +55,64 @@ app.use(express.json({ limit: "10mb" }));
 
 // Health check
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", service: "nexolite-backend" });
+  res.json({
+    status: "ok",
+    service: "nexolite-backend",
+    database: isMongoConnected() ? "mongodb" : "json",
+  });
 });
 
 // ========================
 // PUBLIC ENDPOINTS
 // ========================
 
-app.get("/api/brand", (_req, res) => {
+app.get("/api/brand", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.brand) {
+      res.json(cfg.brand);
+      return;
+    }
+  }
   const db = readDb();
   res.json(db.brand);
 });
 
-app.get("/api/categories", (_req, res) => {
+app.get("/api/categories", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cats = await CategoryModel.find().lean();
+    res.json(cats.map((c) => cleanDoc(c as Record<string, unknown>)));
+    return;
+  }
   const db = readDb();
   res.json(db.categories);
 });
 
-app.get("/api/products", (_req, res) => {
+app.get("/api/products", async (_req, res) => {
+  if (isMongoConnected()) {
+    const prods = await ProductModel.find({ published: true })
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json(prods.map((p) => cleanDoc(p as Record<string, unknown>)));
+    return;
+  }
   const db = readDb();
   res.json(db.products.filter((p) => p.published));
 });
 
-app.get("/api/products/:id", (req, res) => {
+app.get("/api/products/:id", async (req, res) => {
+  if (isMongoConnected()) {
+    const prod = await ProductModel.findOne({
+      id: req.params.id,
+      published: true,
+    }).lean();
+    if (!prod) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+    res.json(cleanDoc(prod as Record<string, unknown>));
+    return;
+  }
   const db = readDb();
   const product = db.products.find(
     (p) => p.id === req.params.id && p.published
@@ -63,8 +124,7 @@ app.get("/api/products/:id", (req, res) => {
   res.json(product);
 });
 
-app.post("/api/enquiries", (req, res) => {
-  const db = readDb();
+app.post("/api/enquiries", async (req, res) => {
   const body = req.body as Partial<Enquiry>;
   if (!body.name || !body.email || !body.message) {
     res.status(400).json({ error: "Name, email, and message are required" });
@@ -85,6 +145,14 @@ app.post("/api/enquiries", (req, res) => {
     status: "New",
     createdAt: new Date().toISOString().slice(0, 10),
   };
+
+  if (isMongoConnected()) {
+    const doc = await EnquiryModel.create(created);
+    res.status(201).json(cleanDoc(doc.toObject()));
+    return;
+  }
+
+  const db = readDb();
   db.enquiries.unshift(created);
   writeDb(db);
   res.status(201).json(created);
@@ -117,28 +185,91 @@ app.post("/api/auth/login", (req, res) => {
 // PROTECTED ADMIN ENDPOINTS
 // ========================
 
-app.get("/api/admin/products", requireAdmin, (_req, res) => {
+app.get("/api/admin/products", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const prods = await ProductModel.find().sort({ createdAt: -1 }).lean();
+    res.json(prods.map((p) => cleanDoc(p as Record<string, unknown>)));
+    return;
+  }
   const db = readDb();
   res.json(db.products);
 });
 
-app.post("/api/admin/products", requireAdmin, (req, res) => {
-  const db = readDb();
+app.post("/api/admin/uploads/product-image", requireAdmin, async (req, res) => {
+  const { image } = req.body as { image?: string };
+
+  if (
+    !image ||
+    !/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(image)
+  ) {
+    res.status(400).json({ error: "A valid image data URL is required" });
+    return;
+  }
+
+  if (
+    !cloudinaryCredentials.cloud_name ||
+    !cloudinaryCredentials.api_key ||
+    !cloudinaryCredentials.api_secret
+  ) {
+    res.status(500).json({ error: "Cloudinary is not configured" });
+    return;
+  }
+
+  try {
+    const uploaded = await cloudinary.uploader.upload(image, {
+      folder: process.env.CLOUDINARY_FOLDER || "nexolite/products",
+      resource_type: "image",
+      transformation: [
+        { width: 1600, height: 1600, crop: "limit" },
+        { quality: "auto", fetch_format: "auto" },
+      ],
+    });
+    res.status(201).json({ url: uploaded.secure_url });
+  } catch {
+    res.status(502).json({ error: "Cloudinary upload failed" });
+  }
+});
+
+app.post("/api/admin/products", requireAdmin, async (req, res) => {
   const body = req.body as Omit<Product, "id">;
   const created: Product = {
     ...body,
     id: `nx-${Date.now().toString(36)}`,
-    images: body.images?.length ? body.images : [body.image || "/images/why-choose.jpg"],
+    images: body.images?.length
+      ? body.images
+      : [body.image || "/images/why-choose.jpg"],
     published: body.published ?? true,
     featured: body.featured ?? false,
     inStock: body.inStock ?? true,
   };
+
+  if (isMongoConnected()) {
+    const doc = await ProductModel.create(created);
+    res.status(201).json(cleanDoc(doc.toObject()));
+    return;
+  }
+
+  const db = readDb();
   db.products.unshift(created);
   writeDb(db);
   res.status(201).json(created);
 });
 
-app.put("/api/admin/products/:id", requireAdmin, (req, res) => {
+app.put("/api/admin/products/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    const updated = await ProductModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: req.body },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+    res.json(cleanDoc(updated as Record<string, unknown>));
+    return;
+  }
+
   const db = readDb();
   const idx = db.products.findIndex((p) => p.id === req.params.id);
   if (idx === -1) {
@@ -150,15 +281,20 @@ app.put("/api/admin/products/:id", requireAdmin, (req, res) => {
   res.json(db.products[idx]);
 });
 
-app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
+app.delete("/api/admin/products/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    await ProductModel.deleteOne({ id: req.params.id });
+    res.json({ ok: true });
+    return;
+  }
+
   const db = readDb();
   db.products = db.products.filter((p) => p.id !== req.params.id);
   writeDb(db);
   res.json({ ok: true });
 });
 
-app.post("/api/admin/categories", requireAdmin, (req, res) => {
-  const db = readDb();
+app.post("/api/admin/categories", requireAdmin, async (req, res) => {
   const { name, description, image } = req.body as {
     name: string;
     description?: string;
@@ -170,21 +306,47 @@ app.post("/api/admin/categories", requireAdmin, (req, res) => {
     description: description || "",
     image: image || "/images/why-choose.jpg",
   };
+
+  if (isMongoConnected()) {
+    const doc = await CategoryModel.create(created);
+    res.status(201).json(cleanDoc(doc.toObject()));
+    return;
+  }
+
+  const db = readDb();
   db.categories.push(created);
   writeDb(db);
   res.status(201).json(created);
 });
 
-app.delete("/api/admin/categories/:id", requireAdmin, (req, res) => {
+app.delete("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    await CategoryModel.deleteOne({ id: req.params.id });
+    res.json({ ok: true });
+    return;
+  }
+
   const db = readDb();
   db.categories = db.categories.filter((c) => c.id !== req.params.id);
   writeDb(db);
   res.json({ ok: true });
 });
 
-app.post("/api/admin/brands", requireAdmin, (req, res) => {
-  const db = readDb();
+app.post("/api/admin/brands", requireAdmin, async (req, res) => {
   const { name } = req.body as { name: string };
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      if (name && !cfg.brands.includes(name)) {
+        cfg.brands.push(name);
+        await cfg.save();
+      }
+      res.json(cfg.brands);
+      return;
+    }
+  }
+
+  const db = readDb();
   if (name && !db.brands.includes(name)) {
     db.brands.push(name);
     writeDb(db);
@@ -192,34 +354,68 @@ app.post("/api/admin/brands", requireAdmin, (req, res) => {
   res.json(db.brands);
 });
 
-app.get("/api/admin/brands", requireAdmin, (_req, res) => {
+app.get("/api/admin/brands", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg) {
+      res.json(cfg.brands);
+      return;
+    }
+  }
   const db = readDb();
   res.json(db.brands);
 });
 
-app.get("/api/admin/enquiries", requireAdmin, (_req, res) => {
+app.get("/api/admin/enquiries", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const enqs = await EnquiryModel.find().sort({ savedAt: -1 }).lean();
+    res.json(enqs.map((e) => cleanDoc(e as Record<string, unknown>)));
+    return;
+  }
   const db = readDb();
   res.json(db.enquiries);
 });
 
-app.patch("/api/admin/enquiries/:id", requireAdmin, (req, res) => {
+app.patch("/api/admin/enquiries/:id", requireAdmin, async (req, res) => {
+  const { status, internalNotes } = req.body as Partial<Enquiry>;
+  if (isMongoConnected()) {
+    const updates: Partial<Enquiry> = {};
+    if (status) updates.status = status;
+    if (internalNotes !== undefined) updates.internalNotes = internalNotes;
+    const updated = await EnquiryModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: updates },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      res.status(404).json({ error: "Enquiry not found" });
+      return;
+    }
+    res.json(cleanDoc(updated as Record<string, unknown>));
+    return;
+  }
+
   const db = readDb();
   const idx = db.enquiries.findIndex((e) => e.id === req.params.id);
   if (idx === -1) {
     res.status(404).json({ error: "Enquiry not found" });
     return;
   }
-  const { status, internalNotes } = req.body as Partial<Enquiry>;
   if (status) db.enquiries[idx].status = status;
   if (internalNotes !== undefined) db.enquiries[idx].internalNotes = internalNotes;
   writeDb(db);
   res.json(db.enquiries[idx]);
 });
 
-app.get("/api/admin/enquiries/export", requireAdmin, (_req, res) => {
-  const db = readDb();
+app.get("/api/admin/enquiries/export", requireAdmin, async (_req, res) => {
+  const enqs = isMongoConnected()
+    ? (await EnquiryModel.find().sort({ savedAt: -1 }).lean()).map(
+        (e) => cleanDoc<Enquiry>(e as Record<string, unknown>)!
+      )
+    : readDb().enquiries;
+
   const header = "ID,Type,Name,Company,Email,Phone,Product,Quantity,Status,Date\n";
-  const rows = db.enquiries
+  const rows = enqs
     .map((e) =>
       [
         e.id,
@@ -240,13 +436,33 @@ app.get("/api/admin/enquiries/export", requireAdmin, (_req, res) => {
   res.send(header + rows);
 });
 
-app.put("/api/admin/brand", requireAdmin, (req, res) => {
+app.put("/api/admin/brand", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.brand = { ...cfg.brand, ...req.body };
+      cfg.markModified("brand");
+      await cfg.save();
+      res.json(cfg.brand);
+      return;
+    }
+  }
+
   const db = readDb();
   db.brand = { ...db.brand, ...req.body };
   writeDb(db);
   res.json(db.brand);
 });
 
-app.listen(PORT, () => {
-  console.log(`NEXOLITE Backend API running on http://localhost:${PORT}`);
-});
+async function startServer() {
+  await connectMongo();
+  app.listen(PORT, () => {
+    console.log(
+      `NEXOLITE Backend API running on http://localhost:${PORT} (${
+        isMongoConnected() ? "MongoDB" : "JSON fallback"
+      })`
+    );
+  });
+}
+
+startServer();
