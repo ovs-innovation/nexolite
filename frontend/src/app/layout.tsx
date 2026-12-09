@@ -5,6 +5,8 @@ import { BrandProvider } from "@/context/BrandContext";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { QuoteDrawer } from "@/components/QuoteDrawer";
+import { ScrollToTop } from "@/components/ScrollToTop";
+import { CookieBanner } from "@/components/CookieBanner";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-display",
@@ -28,9 +30,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NEXOLITE — Aircraft Parts Store & B2B Enquiry Catalog",
+  title: "NEXOLITE Aerospace Parts Pvt. Ltd. — Precision Aircraft Parts",
   description:
-    "Enquiry-based B2B aircraft parts catalog. Browse certified engine blades, carbon brakes, hydraulic actuators, titanium fasteners, and avionics rotables with FAA 8130-3 & EASA Form 1 traceability.",
+    "Certified aircraft spares, aerospace consumables, and MRO solutions with FAA 8130-3 & EASA Form 1 traceability. Sonipat & New Delhi operations.",
 };
 
 export default function RootLayout({
@@ -43,12 +45,14 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-gray-900 font-sans selection:bg-orange-100 selection:text-gray-900">
+      <body className="min-h-full flex flex-col bg-white text-[#111317] font-sans selection:bg-orange-100 selection:text-[#111317]">
         <BrandProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
           <QuoteDrawer />
+          <ScrollToTop />
+          <CookieBanner />
         </BrandProvider>
       </body>
     </html>

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NexoliteLogo } from "./NexoliteLogo";
+import { ChevronRight } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
 
 export function Footer() {
@@ -15,113 +15,100 @@ export function Footer() {
   }
 
   return (
-    <footer className="bg-white border-t border-black/[0.06] text-[#525866]">
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
-          <div className="md:col-span-4 space-y-4">
-            <NexoliteLogo variant="light" size="md" />
-            <p className="text-xs text-[#7C828E] max-w-xs leading-relaxed">
-              Certified aeroplane &amp; aircraft parts storefront supplying
-              airlines and Part-145 MRO facilities.
-            </p>
-          </div>
-
-          <div className="md:col-span-2">
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C828E] mb-4">
-              Store
-            </h3>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link href="/" className="hover:text-[#111317] transition-colors">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/products"
-                  className="hover:text-[#111317] transition-colors"
-                >
-                  Parts Catalog
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/about"
-                  className="hover:text-[#111317] transition-colors"
-                >
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/blogs"
-                  className="hover:text-[#111317] transition-colors"
-                >
-                  Blogs
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact"
-                  className="hover:text-[#111317] transition-colors"
-                >
-                  AOG &amp; RFQ
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div className="md:col-span-3">
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C828E] mb-4">
-              Systems
-            </h3>
-            <ul className="space-y-2.5 text-sm">
-              {categories.map((cat) => (
-                <li key={cat.id}>
-                  <Link
-                    href={`/products?category=${encodeURIComponent(cat.name)}`}
-                    className="hover:text-[#111317] transition-colors"
-                  >
-                    {cat.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="md:col-span-3">
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C828E] mb-4">
-              Direct Desk
-            </h3>
-            <ul className="space-y-2.5 text-xs text-[#525866]">
-              <li>
-                <a
-                  href={`tel:${brand.contactPhone}`}
-                  className="font-semibold text-[#111317] hover:text-[#EA580C]"
-                >
-                  {brand.contactPhone}
-                </a>
-              </li>
-              <li>
+    <footer id="footer" className="bg-[#111317] text-[#9CA3AF]">
+      <div className="footer-top py-12 sm:py-14 border-b border-white/10">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+            <div>
+              <h4 className="text-white text-base font-bold mb-4 pb-2 relative after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-10 after:bg-[#EA580C]">
+                Head Office
+              </h4>
+              <p className="text-sm leading-relaxed mb-3">
+                {brand.registeredAddress}
+              </p>
+              <p className="text-sm leading-relaxed">
+                <strong className="text-white/90">Phone:</strong>{" "}
+                {brand.contactPhone}
+                <br />
+                <strong className="text-white/90">Email:</strong>{" "}
                 <a
                   href={`mailto:${brand.contactEmail}`}
-                  className="font-semibold text-[#111317] hover:text-[#EA580C]"
+                  className="hover:text-[#EA580C] transition-colors"
                 >
                   {brand.contactEmail}
                 </a>
-              </li>
-              <li className="text-[#7C828E] pt-1">
-                Sonipat &amp; West Delhi, India
-              </li>
-            </ul>
+              </p>
+            </div>
+
+            <div>
+              <h4 className="text-white text-base font-bold mb-4 pb-2 relative after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-10 after:bg-[#EA580C]">
+                Useful Links
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                {[
+                  { href: "/", label: "Home" },
+                  { href: "/about", label: "About us" },
+                  { href: "/products", label: "Products" },
+                  { href: "/blogs", label: "Blogs" },
+                  { href: "/contact", label: "Contact Us" },
+                ].map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="inline-flex items-center gap-1 hover:text-[#EA580C] transition-colors"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5 text-[#EA580C]" />
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-white text-base font-bold mb-4 pb-2 relative after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-10 after:bg-[#EA580C]">
+                Our Products
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                {categories.slice(0, 6).map((cat) => (
+                  <li key={cat.id}>
+                    <Link
+                      href={`/products?category=${encodeURIComponent(cat.name)}`}
+                      className="inline-flex items-center gap-1 hover:text-[#EA580C] transition-colors"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5 text-[#EA580C]" />
+                      {cat.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-white text-base font-bold mb-4 pb-2 relative after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-10 after:bg-[#EA580C]">
+                Operations
+              </h4>
+              <p className="text-sm leading-relaxed mb-3">{brand.address}</p>
+              <p className="text-sm leading-relaxed">
+                <strong className="text-white/90">WhatsApp:</strong>{" "}
+                {brand.whatsapp}
+                <br />
+                <span className="text-[#7C828E]">24/7 AOG Dispatch Desk</span>
+              </p>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div className="mt-12 pt-6 border-t border-black/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#7C828E]">
+      <div className="py-5">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#7C828E]">
           <p>
-            &copy; {new Date().getFullYear()} {brand.companyName}
+            &copy;{" "}
+            <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
+            <strong className="text-white/80">{brand.companyName}</strong>. All
+            Rights Reserved.
           </p>
-          <p>FAA 8130-3 &middot; EASA Form 1 &middot; AS9120B</p>
+          <p>FAA 8130-3 · EASA Form 1 · AS9120B</p>
         </div>
       </div>
     </footer>

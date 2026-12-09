@@ -3,7 +3,7 @@
     "companyName": "NEXOLITE AEROSPACE PARTS PVT. LTD.",
     "lightLogoUrl": "/images/logo-light.png",
     "darkLogoUrl": "/images/logo-dark.png",
-    "tagline": "Precision Aircraft Parts",
+    "tagline": "Where Expertise Meets Agility",
     "contactEmail": "sales@nexolite.in",
     "contactPhone": "+91 92204 42292",
     "whatsapp": "+91 92204 42292",
@@ -15,25 +15,49 @@
       "id": "engine-propulsion",
       "name": "Engine & Propulsion Parts",
       "description": "High-pressure turbine blades, compressor seals, igniters, fuel nozzles, and APU replacement components.",
-      "image": "/images/company-intro.jpg"
+      "image": "/images/cat-hero-engine.jpg"
     },
     {
       "id": "landing-gear-hydraulics",
       "name": "Landing Gear & Hydraulics",
       "description": "Main & nose gear actuators, carbon brake assemblies, hydraulic pumps, shock struts, and O-ring seal kits.",
-      "image": "/images/industry-aviation.jpg"
+      "image": "/images/cat-card-brakes.jpg"
     },
     {
       "id": "airframe-fasteners",
       "name": "Airframe & Fasteners",
       "description": "MS/NAS titanium structural bolts, hi-lok collars, control surface bearings, fuselage panels, and airframe hardware.",
-      "image": "/images/cat-aviation.jpg"
+      "image": "/images/prod-titanium-fasteners.jpg"
     },
     {
       "id": "avionics-rotables",
       "name": "Avionics & Rotables",
       "description": "Flight deck displays, heated pitot-static sensors, cockpit switches, navigation antennas, and certified rotables.",
-      "image": "/images/enquiry-banner.jpg"
+      "image": "/images/cat-card-avionics.jpg"
+    },
+    {
+      "id": "hydraulics-actuators",
+      "name": "Hydraulic Actuators",
+      "description": "Precision flight-control and landing gear hydraulic actuators for high-frequency pressure cycling.",
+      "image": "/images/prod-hydraulic-actuator.jpg"
+    },
+    {
+      "id": "apu-systems",
+      "name": "APU Systems",
+      "description": "APU starter-generators and igniter modules for rapid gate turnarounds.",
+      "image": "/images/prod-apu-starter.jpg"
+    },
+    {
+      "id": "sealants-consumables",
+      "name": "Sealants & Consumables",
+      "description": "Aerospace sealants, tapes, and hangar consumables with controlled shelf-life handling.",
+      "image": "/images/cat-aviation.jpg"
+    },
+    {
+      "id": "lubricants-oils",
+      "name": "Lubricants & Oils",
+      "description": "Synthetic turbine oils and aerospace lubricants for MRO and line maintenance.",
+      "image": "/images/industry-aviation.jpg"
     }
   ],
   "brands": [

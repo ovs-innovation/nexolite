@@ -115,35 +115,35 @@ export interface HeroSlide {
 export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   {
     id: "slide-1",
-    title: "Global Leaders in Aviation & Industrial",
-    highlight: "Quality",
+    title: "Global leaders in modern aerospace",
+    highlight: "quality",
     subtitle:
-      "Certified aircraft spares, aerospace consumables, and precision MRO solutions delivered with full FAA 8130-3 & EASA Form 1 traceability.",
-    ctaText: "See Our Products",
+      "Certified aircraft spares, aerospace consumables, and precision MRO solutions with full FAA 8130-3 & EASA Form 1 traceability.",
+    ctaText: "See our Products",
     ctaLink: "/products",
     image: "/images/hero-aviation.jpg",
     active: true,
   },
   {
     id: "slide-2",
-    title: "One Step Shop for Aerospace",
-    highlight: "Consumables",
+    title: "A collaborative and challenging",
+    highlight: "workplace",
     subtitle:
-      "Sealants, turbine lubricants, hydraulic fluids, and certified hardware ready for immediate dispatch from our India hubs.",
-    ctaText: "Explore Categories",
-    ctaLink: "/#products-section",
-    image: "/images/cat-aviation.jpg",
+      "At NEXOLITE we leave no stone unturned for our people to learn, grow, and deliver excellence for every airline and MRO partner.",
+    ctaText: "See our Products",
+    ctaLink: "/about",
+    image: "/images/company-intro.jpg",
     active: true,
   },
   {
     id: "slide-3",
-    title: "24/7 Priority Support for Fleet &",
-    highlight: "MRO Teams",
+    title: "Proficient in handling temperature controlled",
+    highlight: "shipments",
     subtitle:
-      "Dedicated AOG procurement desk with rapid quoting, verified paperwork, and reliable global delivery.",
-    ctaText: "Request a Quote",
-    ctaLink: "/contact",
-    image: "/images/industry-aviation.jpg",
+      "Sealants, turbine lubricants, and shelf-life sensitive consumables dispatched from Sonipat & New Delhi with controlled logistics.",
+    ctaText: "See our Products",
+    ctaLink: "/#products-section",
+    image: "/images/why-choose.jpg",
     active: true,
   },
 ];
@@ -164,7 +164,7 @@ export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
   companyName: "NEXOLITE AEROSPACE PARTS PVT. LTD.",
   lightLogoUrl: "/images/logo-light.png",
   darkLogoUrl: "/images/logo-dark.png",
-  tagline: "Precision Aircraft Parts",
+  tagline: "Where Expertise Meets Agility",
   contactEmail: "sales@nexolite.in",
   contactPhone: "+91 92204 42292",
   whatsapp: "+91 92204 42292",
@@ -187,28 +187,56 @@ export const CATEGORY_CARDS: CategoryInfo[] = [
     name: "Engine & Propulsion Parts",
     description:
       "High-pressure turbine blades, compressor seals, igniters, fuel nozzles, and APU replacement components.",
-    image: "/images/company-intro.jpg",
+    image: "/images/cat-hero-engine.jpg",
   },
   {
     id: "landing-gear-hydraulics",
     name: "Landing Gear & Hydraulics",
     description:
       "Main & nose gear actuators, carbon brake assemblies, hydraulic pumps, shock struts, and O-ring seal kits.",
-    image: "/images/industry-aviation.jpg",
+    image: "/images/cat-card-brakes.jpg",
   },
   {
     id: "airframe-fasteners",
     name: "Airframe & Fasteners",
     description:
       "MS/NAS titanium structural bolts, hi-lok collars, control surface bearings, fuselage panels, and airframe hardware.",
-    image: "/images/cat-aviation.jpg",
+    image: "/images/prod-titanium-fasteners.jpg",
   },
   {
     id: "avionics-rotables",
     name: "Avionics & Rotables",
     description:
       "Flight deck displays, heated pitot-static sensors, cockpit switches, navigation antennas, and certified rotables.",
-    image: "/images/enquiry-banner.jpg",
+    image: "/images/cat-card-avionics.jpg",
+  },
+  {
+    id: "hydraulics-actuators",
+    name: "Hydraulic Actuators",
+    description:
+      "Precision flight-control and landing gear hydraulic actuators for high-frequency pressure cycling.",
+    image: "/images/prod-hydraulic-actuator.jpg",
+  },
+  {
+    id: "apu-systems",
+    name: "APU Systems",
+    description:
+      "APU starter-generators and igniter modules for rapid gate turnarounds.",
+    image: "/images/prod-apu-starter.jpg",
+  },
+  {
+    id: "sealants-consumables",
+    name: "Sealants & Consumables",
+    description:
+      "Aerospace sealants, tapes, and hangar consumables with controlled shelf-life handling.",
+    image: "/images/cat-aviation.jpg",
+  },
+  {
+    id: "lubricants-oils",
+    name: "Lubricants & Oils",
+    description:
+      "Synthetic turbine oils and aerospace lubricants for MRO and line maintenance.",
+    image: "/images/industry-aviation.jpg",
   },
 ];
 

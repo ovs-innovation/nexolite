@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
 
 export function HeroSection() {
@@ -12,16 +12,14 @@ export function HeroSection() {
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (activeIndex >= slides.length) {
-      setActiveIndex(0);
-    }
+    if (activeIndex >= slides.length) setActiveIndex(0);
   }, [slides.length, activeIndex]);
 
   useEffect(() => {
     if (slides.length <= 1 || paused) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 6000);
+    }, 5500);
     return () => window.clearInterval(timer);
   }, [slides.length, paused]);
 
@@ -38,9 +36,8 @@ export function HeroSection() {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative min-h-[460px] sm:min-h-[540px] lg:min-h-[600px] w-full overflow-hidden bg-[#111317] text-white flex items-center"
+      className="relative min-h-[52vh] sm:min-h-[520px] lg:min-h-[600px] w-full overflow-hidden bg-[#111317] text-white flex items-end sm:items-center"
     >
-      {/* Background Slides with smooth crossfade & subtle zoom */}
       {slides.map((slide, idx) => {
         const isActive = idx === activeIndex;
         return (
@@ -53,68 +50,65 @@ export function HeroSection() {
           >
             <img
               src={slide.image}
-              alt={slide.title}
-              className={`h-full w-full object-cover object-center transition-transform duration-[6000ms] ease-out ${
+              alt=""
+              className={`h-full w-full object-cover object-center transition-transform duration-[5500ms] ease-out ${
                 isActive ? "scale-105" : "scale-100"
               }`}
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#111317]/75 via-[#111317]/60 to-[#111317]/80" />
+            <div className="absolute inset-0 bg-[#111317]/60 sm:bg-[#111317]/65" />
           </div>
         );
       })}
 
-      {/* Centered Hero Content */}
-      <div className="relative z-10 max-w-[1380px] mx-auto px-12 sm:px-16 lg:px-20 py-16 sm:py-20 w-full text-center">
-        <div key={current.id} className="max-w-3xl mx-auto animate-nexolite-reveal">
-          <h1 className="font-display text-3xl sm:text-5xl lg:text-[54px] font-semibold tracking-[-0.025em] text-white leading-[1.12]">
-            {current.title}{" "}
+      <div className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-12 py-12 sm:py-20 w-full">
+        <div key={current.id} className="max-w-3xl animate-nexolite-reveal">
+          {/* Phone: title stacks; highlight on its own line like Divyanshi */}
+          <h1 className="font-display text-[1.65rem] leading-[1.25] sm:text-4xl lg:text-[2.75rem] font-light sm:font-semibold tracking-[-0.01em] text-white sm:leading-[1.2]">
+            <span className="block sm:inline">{current.title}</span>{" "}
             {current.highlight && (
-              <span className="text-[#EA580C]">{current.highlight}</span>
+              <span className="font-bold text-[#EA580C] block sm:inline mt-0.5 sm:mt-0">
+                {current.highlight}
+              </span>
             )}
           </h1>
-          <p className="mt-4 sm:mt-5 text-sm sm:text-base lg:text-lg text-white/85 leading-relaxed max-w-2xl mx-auto">
-            {current.subtitle}
-          </p>
-          <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
+
+          {current.subtitle && (
+            <p className="mt-3 sm:mt-4 text-[13px] sm:text-base text-white/80 max-w-xl leading-relaxed hidden sm:block">
+              {current.subtitle}
+            </p>
+          )}
+
+          <div className="mt-6 sm:mt-7">
             <Link
               href={current.ctaLink || "/products"}
-              className="group inline-flex items-center gap-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] px-6 sm:px-7 py-3 sm:py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/25 transition-all duration-200 hover:-translate-y-0.5"
+              className="inline-flex items-center justify-center min-w-[160px] rounded-md bg-[#EA580C] hover:bg-[#C2410C] px-6 py-3 text-sm font-semibold text-white transition-colors shadow-lg shadow-black/20"
             >
-              <span>{current.ctaText || "See Our Products"}</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href="/contact"
-              className="inline-flex items-center justify-center rounded-lg border border-white/30 bg-white/10 backdrop-blur-xs hover:bg-white/20 px-6 py-3 sm:py-3.5 text-sm font-semibold text-white transition-all duration-200"
-            >
-              Request Quote
+              {current.ctaText || "See our Products"}
             </Link>
           </div>
         </div>
       </div>
 
-      {/* Left / Right Arrows */}
       {slides.length > 1 && (
         <>
           <button
             type="button"
             onClick={goPrev}
             aria-label="Previous slide"
-            className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-black/35 hover:bg-[#EA580C] text-white backdrop-blur-xs transition-colors cursor-pointer"
+            className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-20 text-white/70 hover:text-white cursor-pointer p-1"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-7 w-7 sm:h-10 sm:w-10" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={goNext}
             aria-label="Next slide"
-            className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-black/35 hover:bg-[#EA580C] text-white backdrop-blur-xs transition-colors cursor-pointer"
+            className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-20 text-white/70 hover:text-white cursor-pointer p-1"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-7 w-7 sm:h-10 sm:w-10" strokeWidth={1.5} />
           </button>
 
-          {/* Bottom Dots */}
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+          <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2">
             {slides.map((slide, idx) => (
               <button
                 key={slide.id}
@@ -123,7 +117,7 @@ export function HeroSection() {
                 aria-label={`Go to slide ${idx + 1}`}
                 className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                   idx === activeIndex
-                    ? "w-7 bg-[#EA580C]"
+                    ? "w-5 sm:w-7 bg-[#EA580C]"
                     : "w-2 bg-white/45 hover:bg-white/80"
                 }`}
               />

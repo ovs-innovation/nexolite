@@ -31,10 +31,10 @@ export function NexoliteLogo({
 
   const heightClass =
     size === "sm"
-      ? "h-9 sm:h-10"
+      ? "h-8 sm:h-10"
       : size === "lg"
-        ? "h-14 sm:h-16"
-        : "h-11 sm:h-12";
+        ? "h-12 sm:h-16"
+        : "h-10 sm:h-12";
 
   return (
     <div className="inline-flex flex-col items-start select-none">

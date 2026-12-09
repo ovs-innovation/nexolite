@@ -1,27 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --canvas-pearl: #F4F5F7;
-  --canvas-platinum: #D4D9E2;
-  --canvas-white: #FFFFFF;
+  --canvas-pearl: #f4f5f7;
+  --canvas-platinum: #d4d9e2;
+  --canvas-white: #ffffff;
   --ink-black: #111317;
-  --ink-body: #4E535E;
-  --ink-muted: #7C828E;
-  --brand-orange: #EA580C;
-  --brand-amber: #FF8A1E;
-  --brand-blue: #0C50AB;
-  --hairline: #E2E5EC;
+  --ink-body: #4e535e;
+  --ink-muted: #7c828e;
+  --brand-orange: #ea580c;
+  --brand-amber: #ff8a1e;
+  --brand-blue: #0c50ab;
+  --hairline: #e2e5ec;
+  --section-bg: #f4f5f7;
 }
 
 @theme inline {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-brand-orange: #ea580c;
+  --color-brand-amber: #ff8a1e;
+  --color-section-bg: #f4f5f7;
 }
 
 html,
 body {
-  background-color: #F4F5F7;
+  background-color: #ffffff;
   color: #111317;
   font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -37,66 +41,30 @@ body {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@keyframes heroLineUp {
-  0% {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Section title — layout style with NEXOLITE orange accent */
+.nx-section-title {
+  text-align: center;
+  padding-bottom: 1.75rem;
 }
 
-@keyframes planeFloatReal {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -6px, 0);
-  }
+.nx-section-title h2,
+.nx-section-title h3 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 700;
+  color: #111317;
+  letter-spacing: -0.02em;
 }
 
-@keyframes planeFlyIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(-28vw, 8px, 0) scale(0.94) rotate(-4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-}
-
-@media (max-width: 767px) {
-  @keyframes planeFlyIn {
-    0% {
-      opacity: 0;
-      transform: translate3d(-18vw, 10px, 0) scale(0.96) rotate(-3deg);
-    }
-    100% {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    }
-  }
+.nx-section-title h2 span,
+.nx-section-title h3 span {
+  color: #ea580c;
 }
 
 @keyframes nexoliteReveal {
   0% {
     opacity: 0;
     transform: translate3d(0, 14px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes nexoliteFadeSoft {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
@@ -113,95 +81,75 @@ body {
   }
 }
 
-@keyframes softPulseRing {
-  0% {
-    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.42);
-  }
-  70% {
-    box-shadow: 0 0 0 12px rgba(234, 88, 12, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0);
-  }
-}
-
-.animate-hero-line-1 {
-  animation: heroLineUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
-}
-
-.animate-hero-line-2 {
-  animation: heroLineUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
-}
-
-.animate-plane-fly-in {
-  animation: planeFlyIn 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-
-.animate-plane-float {
-  animation: planeFloatReal 7s ease-in-out infinite;
-  will-change: transform;
-}
-
 .animate-nexolite-reveal {
   animation: nexoliteReveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
-.animate-nexolite-fade {
-  animation: nexoliteFadeSoft 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
-  will-change: transform, opacity;
-}
-
-.hero-brand-slot {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition:
-    opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.hero-brand-slot.is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-.hero-brand-sub {
-  opacity: 0;
-  transform: translate3d(0, 8px, 0);
-  transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s,
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
-}
-
-.hero-brand-slot.is-visible .hero-brand-sub {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
 .animate-marquee {
-  animation: marqueeSlide 32s linear infinite;
+  animation: marqueeSlide 36s linear infinite;
   will-change: transform;
 }
 
-.animate-pulse-orange {
-  animation: softPulseRing 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+/* Category flip cards */
+.nx-flip-card {
+  perspective: 900px;
+}
+
+.nx-flip-inner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  transform-style: preserve-3d;
+  transition: transform 0.55s ease;
+  border-radius: 12px;
+}
+
+@media (min-width: 640px) {
+  .nx-flip-inner {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nx-flip-card:hover .nx-flip-inner,
+  .nx-flip-card:focus-within .nx-flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+
+.nx-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx-flip-back {
+  transform: rotateY(180deg);
+  background: #ea580c;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-hero-line-1,
-  .animate-hero-line-2,
-  .animate-plane-float,
-  .animate-plane-fly-in,
   .animate-nexolite-reveal,
-  .animate-nexolite-fade,
   .animate-marquee,
-  .animate-pulse-orange,
-  .hero-brand-slot,
-  .hero-brand-sub {
+  .nx-flip-inner {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .nx-flip-card:hover .nx-flip-inner {
+    transform: none;
   }
 }

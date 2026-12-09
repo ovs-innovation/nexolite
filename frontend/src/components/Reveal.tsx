@@ -16,9 +16,15 @@ export function Reveal({
   direction = "up",
 }: RevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     const el = ref.current;
     if (!el) return;
 
@@ -36,7 +42,7 @@ export function Reveal({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [mounted]);
 
   const hiddenTransform =
     direction === "left"
@@ -57,7 +63,7 @@ export function Reveal({
         transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
       }}
       className={`transition-all duration-700 will-change-transform ${
-        visible ? visibleTransform : hiddenTransform
+        mounted ? (visible ? visibleTransform : hiddenTransform) : ""
       } ${className}`}
     >
       {children}
