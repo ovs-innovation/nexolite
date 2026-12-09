@@ -1,9 +1,12 @@
 import dns from "dns";
 import mongoose, { Schema } from "mongoose";
 import {
+  BlogPost,
   BrandSettings,
   CategoryInfo,
+  DEFAULT_BLOGS,
   Enquiry,
+  HeroSlide,
   Product,
   readDb,
 } from "./db.js";
@@ -17,8 +20,8 @@ const ProductSchema = new Schema<Product>(
     category: { type: String, required: true },
     industry: {
       type: String,
-      enum: ["Aviation", "Automobile", "Both"],
-      default: "Both",
+      enum: ["Commercial", "Regional & Business", "All Aircraft"],
+      default: "All Aircraft",
     },
     image: { type: String, required: true },
     images: { type: [String], default: [] },
@@ -76,6 +79,7 @@ interface SiteConfigDoc {
   key: string;
   brand: BrandSettings;
   brands: string[];
+  heroSlides: HeroSlide[];
 }
 
 const SiteConfigSchema = new Schema<SiteConfigDoc>(
@@ -83,8 +87,26 @@ const SiteConfigSchema = new Schema<SiteConfigDoc>(
     key: { type: String, required: true, unique: true, default: "default" },
     brand: { type: Schema.Types.Mixed, required: true },
     brands: { type: [String], default: ["NEXOLITE", "TRUOMEGA"] },
+    heroSlides: { type: Schema.Types.Mixed, default: [] },
   },
   { timestamps: true }
+);
+
+const BlogPostSchema = new Schema<BlogPost>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    slug: { type: String, required: true, index: true },
+    title: { type: String, required: true },
+    category: { type: String, default: "Industry Insights" },
+    excerpt: { type: String, default: "" },
+    content: { type: String, required: true },
+    image: { type: String, default: "/images/hero-aviation.jpg" },
+    author: { type: String, default: "NEXOLITE Team" },
+    readTime: { type: String, default: "3 min read" },
+    published: { type: Boolean, default: true },
+    createdAt: { type: String, required: true },
+  },
+  { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
 );
 
 export const ProductModel =
@@ -94,6 +116,8 @@ export const CategoryModel =
   mongoose.model<CategoryInfo>("Category", CategorySchema);
 export const EnquiryModel =
   mongoose.models.Enquiry || mongoose.model<Enquiry>("Enquiry", EnquirySchema);
+export const BlogModel =
+  mongoose.models.BlogPost || mongoose.model<BlogPost>("BlogPost", BlogPostSchema);
 export const SiteConfigModel =
   mongoose.models.SiteConfig ||
   mongoose.model<SiteConfigDoc>("SiteConfig", SiteConfigSchema);
@@ -158,14 +182,26 @@ export async function connectMongo(): Promise<boolean> {
       console.log(`Seeded ${seed.enquiries.length} enquiries into MongoDB`);
     }
 
-    const cfgCount = await SiteConfigModel.countDocuments({ key: "default" });
-    if (cfgCount === 0) {
+    const blogCount = await BlogModel.countDocuments();
+    const seedBlogs = seed.blogs?.length ? seed.blogs : DEFAULT_BLOGS;
+    if (blogCount === 0 && seedBlogs.length > 0) {
+      await BlogModel.insertMany(seedBlogs);
+      console.log(`Seeded ${seedBlogs.length} blog posts into MongoDB`);
+    }
+
+    const existingCfg = await SiteConfigModel.findOne({ key: "default" });
+    if (!existingCfg) {
       await SiteConfigModel.create({
         key: "default",
         brand: seed.brand,
         brands: seed.brands,
+        heroSlides: seed.heroSlides,
       });
       console.log("Seeded site config into MongoDB");
+    } else if (!existingCfg.heroSlides || existingCfg.heroSlides.length === 0) {
+      existingCfg.heroSlides = seed.heroSlides;
+      await existingCfg.save();
+      console.log("Seeded heroSlides into existing MongoDB site config");
     }
 
     return true;

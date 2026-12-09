@@ -2,9 +2,19 @@ import "dotenv/config";
 import { v2 as cloudinary } from "cloudinary";
 import cors from "cors";
 import express from "express";
-import { readDb, writeDb, Product, Enquiry } from "./db.js";
+import {
+  readDb,
+  writeDb,
+  Product,
+  Enquiry,
+  HeroSlide,
+  DEFAULT_HERO_SLIDES,
+  BlogPost,
+  DEFAULT_BLOGS,
+} from "./db.js";
 import { requireAdmin, signAdminToken } from "./middleware/auth.js";
 import {
+  BlogModel,
   CategoryModel,
   cleanDoc,
   connectMongo,
@@ -76,6 +86,59 @@ app.get("/api/brand", async (_req, res) => {
   }
   const db = readDb();
   res.json(db.brand);
+});
+
+app.get("/api/hero-slides", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.heroSlides?.length) {
+      res.json(
+        (cfg.heroSlides as HeroSlide[]).filter((s: HeroSlide) => s.active !== false)
+      );
+      return;
+    }
+  }
+  const db = readDb();
+  const slides = db.heroSlides?.length ? db.heroSlides : DEFAULT_HERO_SLIDES;
+  res.json(slides.filter((s) => s.active !== false));
+});
+
+app.get("/api/blogs", async (_req, res) => {
+  if (isMongoConnected()) {
+    const posts = await BlogModel.find({ published: true })
+      .sort({ savedAt: -1 })
+      .lean();
+    res.json(posts.map((b) => cleanDoc(b as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  const list = db.blogs?.length ? db.blogs : DEFAULT_BLOGS;
+  res.json(list.filter((b) => b.published));
+});
+
+app.get("/api/blogs/:id", async (req, res) => {
+  if (isMongoConnected()) {
+    const post = await BlogModel.findOne({
+      $or: [{ id: req.params.id }, { slug: req.params.id }],
+      published: true,
+    }).lean();
+    if (!post) {
+      res.status(404).json({ error: "Blog post not found" });
+      return;
+    }
+    res.json(cleanDoc(post as Record<string, unknown>));
+    return;
+  }
+  const db = readDb();
+  const list = db.blogs?.length ? db.blogs : DEFAULT_BLOGS;
+  const post = list.find(
+    (b) => (b.id === req.params.id || b.slug === req.params.id) && b.published
+  );
+  if (!post) {
+    res.status(404).json({ error: "Blog post not found" });
+    return;
+  }
+  res.json(post);
 });
 
 app.get("/api/categories", async (_req, res) => {
@@ -452,6 +515,132 @@ app.put("/api/admin/brand", requireAdmin, async (req, res) => {
   db.brand = { ...db.brand, ...req.body };
   writeDb(db);
   res.json(db.brand);
+});
+
+app.get("/api/admin/hero-slides", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.heroSlides?.length) {
+      res.json(cfg.heroSlides);
+      return;
+    }
+  }
+  const db = readDb();
+  res.json(db.heroSlides?.length ? db.heroSlides : DEFAULT_HERO_SLIDES);
+});
+
+app.put("/api/admin/hero-slides", requireAdmin, async (req, res) => {
+  const { slides } = req.body as { slides?: HeroSlide[] };
+  if (!Array.isArray(slides)) {
+    res.status(400).json({ error: "slides array is required" });
+    return;
+  }
+
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.heroSlides = slides;
+      cfg.markModified("heroSlides");
+      await cfg.save();
+      res.json(cfg.heroSlides);
+      return;
+    }
+  }
+
+  const db = readDb();
+  db.heroSlides = slides;
+  writeDb(db);
+  res.json(db.heroSlides);
+});
+
+app.get("/api/admin/blogs", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const posts = await BlogModel.find().sort({ savedAt: -1 }).lean();
+    res.json(posts.map((b) => cleanDoc(b as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  res.json(db.blogs?.length ? db.blogs : DEFAULT_BLOGS);
+});
+
+app.post("/api/admin/blogs", requireAdmin, async (req, res) => {
+  const body = req.body as Partial<BlogPost>;
+  if (!body.title || !body.content) {
+    res.status(400).json({ error: "Title and content are required" });
+    return;
+  }
+  const id = `blog-${Date.now().toString(36)}`;
+  const slug =
+    body.slug ||
+    body.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+  const created: BlogPost = {
+    id,
+    slug: slug || id,
+    title: body.title,
+    category: body.category || "Industry Insights",
+    excerpt: body.excerpt || body.content.slice(0, 140),
+    content: body.content,
+    image: body.image || "/images/hero-aviation.jpg",
+    author: body.author || "NEXOLITE Editorial Team",
+    readTime: body.readTime || "3 min read",
+    published: body.published ?? true,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  if (isMongoConnected()) {
+    const doc = await BlogModel.create(created);
+    res.status(201).json(cleanDoc(doc.toObject()));
+    return;
+  }
+
+  const db = readDb();
+  db.blogs = [created, ...(db.blogs || DEFAULT_BLOGS)];
+  writeDb(db);
+  res.status(201).json(created);
+});
+
+app.put("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    const updated = await BlogModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: req.body },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      res.status(404).json({ error: "Blog post not found" });
+      return;
+    }
+    res.json(cleanDoc(updated as Record<string, unknown>));
+    return;
+  }
+
+  const db = readDb();
+  const list = db.blogs || DEFAULT_BLOGS;
+  const idx = list.findIndex((b) => b.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: "Blog post not found" });
+    return;
+  }
+  list[idx] = { ...list[idx], ...req.body };
+  db.blogs = list;
+  writeDb(db);
+  res.json(list[idx]);
+});
+
+app.delete("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    await BlogModel.deleteOne({ id: req.params.id });
+    res.json({ ok: true });
+    return;
+  }
+
+  const db = readDb();
+  db.blogs = (db.blogs || DEFAULT_BLOGS).filter((b) => b.id !== req.params.id);
+  writeDb(db);
+  res.json({ ok: true });
 });
 
 async function startServer() {

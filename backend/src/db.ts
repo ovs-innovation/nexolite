@@ -57,15 +57,126 @@ export interface BrandSettings {
   registeredAddress: string;
 }
 
+export interface HeroSlide {
+  id: string;
+  title: string;
+  highlight: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  image: string;
+  active: boolean;
+}
+
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  content: string;
+  image: string;
+  author: string;
+  readTime: string;
+  published: boolean;
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   brand: BrandSettings;
   categories: CategoryInfo[];
   brands: string[];
+  heroSlides: HeroSlide[];
+  blogs: BlogPost[];
   products: Product[];
   enquiries: Enquiry[];
 }
 
 const DB_PATH = path.join(process.cwd(), "data", "db.json");
+
+export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
+  {
+    id: "slide-1",
+    title: "Global Leaders in Aviation & Industrial",
+    highlight: "Quality",
+    subtitle:
+      "Certified aircraft spares, aerospace consumables, and precision MRO solutions delivered with full FAA 8130-3 & EASA Form 1 traceability.",
+    ctaText: "See Our Products",
+    ctaLink: "/products",
+    image: "/images/hero-aviation.jpg",
+    active: true,
+  },
+  {
+    id: "slide-2",
+    title: "One Step Shop for Aerospace",
+    highlight: "Consumables",
+    subtitle:
+      "Sealants, turbine lubricants, hydraulic fluids, and certified hardware ready for immediate dispatch from our India hubs.",
+    ctaText: "Explore Categories",
+    ctaLink: "/#products-section",
+    image: "/images/cat-aviation.jpg",
+    active: true,
+  },
+  {
+    id: "slide-3",
+    title: "24/7 Priority Support for Fleet &",
+    highlight: "MRO Teams",
+    subtitle:
+      "Dedicated AOG procurement desk with rapid quoting, verified paperwork, and reliable global delivery.",
+    ctaText: "Request a Quote",
+    ctaLink: "/contact",
+    image: "/images/industry-aviation.jpg",
+    active: true,
+  },
+];
+
+export const DEFAULT_BLOGS: BlogPost[] = [
+  {
+    id: "blog-faa-easa-traceability",
+    slug: "understanding-faa-8130-3-and-easa-form-1-traceability",
+    title: "Understanding FAA 8130-3 & EASA Form 1 Traceability in MRO Procurement",
+    category: "Compliance & Quality",
+    excerpt:
+      "Why dual-release airworthiness tags and back-to-birth documentation matter when sourcing engine spares and rotables.",
+    content:
+      "In commercial aviation maintenance, receiving inspection teams require unambiguous proof of airworthiness before any component enters serviceable stores.\n\nFAA Form 8130-3 and EASA Form 1 serve as the primary Authorized Release Certificates verifying that a part was manufactured, inspected, or overhauled by an approved organization.\n\nAt NEXOLITE, every rotable and consumable batch is pre-screened for tag clarity, condition code accuracy (NE, OH, SV), and shelf-life remaining before dispatch from our Sonipat and New Delhi hubs.",
+    image: "/images/hero-aviation.jpg",
+    author: "NEXOLITE Quality Desk",
+    readTime: "4 min read",
+    published: true,
+    createdAt: "2026-12-01",
+  },
+  {
+    id: "blog-aerospace-sealants-storage",
+    slug: "best-practices-aerospace-sealants-and-turbine-oil-storage",
+    title: "Best Practices for Aerospace Sealants & Synthetic Turbine Oil Storage",
+    category: "Consumables Guide",
+    excerpt:
+      "How proper temperature control, lot tracking, and FIFO rotation prevent premature shelf-life expiry in aircraft hangars.",
+    content:
+      "Polysulfide fuel-tank sealants and synthetic ester turbine lubricants are sensitive to temperature swings and moisture ingress.\n\nMaintaining FIFO (First-In, First-Out) inventory rotation, monitoring batch manufacture dates, and storing Semkit cartridges within OEM-specified thermal limits ensures full application life on the hangar floor.\n\nOur Sonipat division tracks batch expiry dates proactively so MRO teams always receive fresh stock with maximum remaining shelf life.",
+    image: "/images/cat-aviation.jpg",
+    author: "NEXOLITE Engineering Team",
+    readTime: "3 min read",
+    published: true,
+    createdAt: "2026-12-04",
+  },
+  {
+    id: "blog-aog-dispatch-readiness",
+    slug: "reducing-aircraft-downtime-with-24-7-aog-parts-readiness",
+    title: "Reducing Aircraft Downtime with 24/7 AOG Parts Readiness",
+    category: "AOG Logistics",
+    excerpt:
+      "How consolidated multi-SKU sourcing and ATA Spec 300 packaging accelerate urgent line-maintenance turnarounds.",
+    content:
+      "When an aircraft is grounded (AOG), sourcing brakes, actuators, sensors, and sealants from multiple disconnected vendors creates costly delays.\n\nConsolidating consumables and line-maintenance spares through a single partner equipped with ATA Spec 300 / ESD-safe packaging and dedicated 24/7 dispatch cuts procurement turnaround significantly.\n\nContact NEXOLITE's AOG desk anytime via our Quote Basket or direct WhatsApp line for immediate stock confirmation.",
+    image: "/images/company-intro.jpg",
+    author: "NEXOLITE AOG Operations",
+    readTime: "3 min read",
+    published: true,
+    createdAt: "2026-12-07",
+  },
+];
 
 const SEED_DATA: DatabaseSchema = {
   brand: {
@@ -111,6 +222,8 @@ const SEED_DATA: DatabaseSchema = {
     },
   ],
   brands: ["NEXOLITE"],
+  heroSlides: DEFAULT_HERO_SLIDES,
+  blogs: DEFAULT_BLOGS,
   products: [
     {
       id: "nx-eng-780t",

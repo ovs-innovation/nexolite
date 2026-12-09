@@ -2,11 +2,15 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
+  BlogPost,
   BrandSettings,
   CATEGORY_CARDS,
   CategoryInfo,
+  DEFAULT_BLOGS,
   DEFAULT_BRAND_SETTINGS,
+  DEFAULT_HERO_SLIDES,
   Enquiry,
+  HeroSlide,
   INITIAL_PRODUCTS,
   Product,
 } from "@/data/nexoliteData";
@@ -22,6 +26,8 @@ export interface QuoteItem {
 interface BrandContextValue {
   brand: BrandSettings;
   categories: CategoryInfo[];
+  heroSlides: HeroSlide[];
+  blogs: BlogPost[];
   products: Product[];
   quoteItems: QuoteItem[];
   quoteCount: number;
@@ -42,6 +48,8 @@ const BrandContext = createContext<BrandContextValue | undefined>(undefined);
 export function BrandProvider({ children }: { children: React.ReactNode }) {
   const [brand, setBrand] = useState<BrandSettings>(DEFAULT_BRAND_SETTINGS);
   const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORY_CARDS);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
+  const [blogs, setBlogs] = useState<BlogPost[]>(DEFAULT_BLOGS);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [quoteItems, setQuoteItems] = useState<QuoteItem[]>([]);
   const [isQuoteDrawerOpen, setQuoteDrawerOpen] = useState(false);
@@ -76,15 +84,26 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     async function loadPublicData() {
       try {
-        const [brandRes, catRes, prodRes] = await Promise.all([
-          fetch(`${API_URL}/api/brand`, { cache: "no-store" }),
-          fetch(`${API_URL}/api/categories`, { cache: "no-store" }),
-          fetch(`${API_URL}/api/products`, { cache: "no-store" }),
-        ]);
+        const [brandRes, catRes, prodRes, slidesRes, blogsRes] =
+          await Promise.all([
+            fetch(`${API_URL}/api/brand`, { cache: "no-store" }),
+            fetch(`${API_URL}/api/categories`, { cache: "no-store" }),
+            fetch(`${API_URL}/api/products`, { cache: "no-store" }),
+            fetch(`${API_URL}/api/hero-slides`, { cache: "no-store" }),
+            fetch(`${API_URL}/api/blogs`, { cache: "no-store" }),
+          ]);
         if (!active) return;
         if (brandRes.ok) setBrand(await brandRes.json());
         if (catRes.ok) setCategories(await catRes.json());
         if (prodRes.ok) setProducts(await prodRes.json());
+        if (slidesRes.ok) {
+          const data = (await slidesRes.json()) as HeroSlide[];
+          if (Array.isArray(data) && data.length > 0) setHeroSlides(data);
+        }
+        if (blogsRes.ok) {
+          const data = (await blogsRes.json()) as BlogPost[];
+          if (Array.isArray(data)) setBlogs(data);
+        }
       } catch {
         // Keep seeded fallback data when backend is offline
       }
@@ -172,6 +191,8 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
       value={{
         brand,
         categories,
+        heroSlides,
+        blogs,
         products,
         quoteItems,
         quoteCount,

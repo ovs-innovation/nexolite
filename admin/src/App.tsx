@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  BookOpen,
   Box,
   Download,
   Edit3,
@@ -7,6 +8,7 @@ import {
   EyeOff,
   FileText,
   FolderTree,
+  Images,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -22,19 +24,23 @@ import {
 import {
   API_URL,
   apiFetch,
+  BlogPost,
   BrandSettings,
   CategoryInfo,
   clearToken,
   Enquiry,
   getToken,
+  HeroSlide,
   Product,
   setToken,
 } from "./api";
 
 type AdminTab =
   | "dashboard"
+  | "hero"
   | "products"
   | "categories"
+  | "blogs"
   | "enquiries"
   | "website";
 
@@ -155,6 +161,21 @@ export default function App() {
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(
     null,
   );
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
+  const [heroSavedNotice, setHeroSavedNotice] = useState("");
+  const [heroUploadingId, setHeroUploadingId] = useState<string | null>(null);
+  const [blogs, setBlogs] = useState<BlogPost[]>([]);
+  const [showBlogForm, setShowBlogForm] = useState(false);
+  const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null);
+  const [bTitle, setBTitle] = useState("");
+  const [bCategory, setBCategory] = useState("Compliance & Quality");
+  const [bAuthor, setBAuthor] = useState("NEXOLITE Editorial Team");
+  const [bReadTime, setBReadTime] = useState("4 min read");
+  const [bExcerpt, setBExcerpt] = useState("");
+  const [bContent, setBContent] = useState("");
+  const [bImage, setBImage] = useState("/images/hero-aviation.jpg");
+  const [bPublished, setBPublished] = useState(true);
+  const [bUploading, setBUploading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
 
   // Product Form state
@@ -200,18 +221,23 @@ export default function App() {
   const loadAll = async () => {
     setLoadingData(true);
     try {
-      const [prods, cats, brs, enqs, brandRes] = await Promise.all([
-        apiFetch<Product[]>("/api/admin/products"),
-        apiFetch<CategoryInfo[]>("/api/categories"),
-        apiFetch<string[]>("/api/admin/brands"),
-        apiFetch<Enquiry[]>("/api/admin/enquiries"),
-        apiFetch<BrandSettings>("/api/brand"),
-      ]);
+      const [prods, cats, brs, enqs, brandRes, slidesRes, blogsRes] =
+        await Promise.all([
+          apiFetch<Product[]>("/api/admin/products"),
+          apiFetch<CategoryInfo[]>("/api/categories"),
+          apiFetch<string[]>("/api/admin/brands"),
+          apiFetch<Enquiry[]>("/api/admin/enquiries"),
+          apiFetch<BrandSettings>("/api/brand"),
+          apiFetch<HeroSlide[]>("/api/admin/hero-slides"),
+          apiFetch<BlogPost[]>("/api/admin/blogs"),
+        ]);
       setProducts(prods);
       setCategories(cats);
       setBrands(brs);
       setEnquiries(enqs);
       setBrandSettings(brandRes);
+      setHeroSlides(slidesRes);
+      setBlogs(blogsRes);
     } catch {
       setAuthToken(null);
     } finally {
@@ -470,6 +496,148 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleSaveHeroSlides = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await apiFetch("/api/admin/hero-slides", {
+      method: "PUT",
+      body: JSON.stringify({ slides: heroSlides }),
+    });
+    setHeroSavedNotice("Hero slider saved.");
+    setTimeout(() => setHeroSavedNotice(""), 3000);
+  };
+
+  const handleHeroImageUpload = (
+    slideId: string,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setHeroUploadingId(slideId);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) {
+        setHeroUploadingId(null);
+        return;
+      }
+      try {
+        const res = await apiFetch<{ url: string }>(
+          "/api/admin/uploads/product-image",
+          {
+            method: "POST",
+            body: JSON.stringify({ image: dataUrl }),
+          },
+        );
+        setHeroSlides((prev) =>
+          prev.map((s) => (s.id === slideId ? { ...s, image: res.url } : s)),
+        );
+      } catch {
+        setHeroSlides((prev) =>
+          prev.map((s) => (s.id === slideId ? { ...s, image: dataUrl } : s)),
+        );
+      } finally {
+        setHeroUploadingId(null);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const openNewBlog = () => {
+    setEditingBlog(null);
+    setBTitle("");
+    setBCategory("Compliance & Quality");
+    setBAuthor("NEXOLITE Editorial Team");
+    setBReadTime("4 min read");
+    setBExcerpt("");
+    setBContent("");
+    setBImage("/images/hero-aviation.jpg");
+    setBPublished(true);
+    setShowBlogForm(true);
+  };
+
+  const openEditBlog = (b: BlogPost) => {
+    setEditingBlog(b);
+    setBTitle(b.title);
+    setBCategory(b.category);
+    setBAuthor(b.author);
+    setBReadTime(b.readTime);
+    setBExcerpt(b.excerpt);
+    setBContent(b.content);
+    setBImage(b.image);
+    setBPublished(b.published);
+    setShowBlogForm(true);
+  };
+
+  const handleBlogImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBUploading(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) {
+        setBUploading(false);
+        return;
+      }
+      try {
+        const res = await apiFetch<{ url: string }>(
+          "/api/admin/uploads/product-image",
+          {
+            method: "POST",
+            body: JSON.stringify({ image: dataUrl }),
+          },
+        );
+        setBImage(res.url);
+      } catch {
+        setBImage(dataUrl);
+      } finally {
+        setBUploading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveBlog = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      title: bTitle.trim(),
+      category: bCategory.trim() || "Industry Insights",
+      author: bAuthor.trim() || "NEXOLITE Editorial Team",
+      readTime: bReadTime.trim() || "3 min read",
+      excerpt: bExcerpt.trim() || bContent.trim().slice(0, 140),
+      content: bContent.trim(),
+      image: bImage || "/images/hero-aviation.jpg",
+      published: bPublished,
+    };
+    if (editingBlog) {
+      await apiFetch(`/api/admin/blogs/${editingBlog.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    } else {
+      await apiFetch("/api/admin/blogs", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    }
+    setShowBlogForm(false);
+    await loadAll();
+  };
+
+  const handleDeleteBlog = async (id: string) => {
+    if (!window.confirm("Delete this blog post?")) return;
+    await apiFetch(`/api/admin/blogs/${id}`, { method: "DELETE" });
+    await loadAll();
+  };
+
+  const handleToggleBlogPublish = async (b: BlogPost) => {
+    await apiFetch(`/api/admin/blogs/${b.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ published: !b.published }),
+    });
+    await loadAll();
+  };
+
   const handleSaveBrandSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandSettings) return;
@@ -658,8 +826,10 @@ export default function App() {
     badge?: number;
   }[] = [
     { id: "dashboard", label: "Home", icon: LayoutDashboard },
+    { id: "hero", label: "Hero Slider", icon: Images },
     { id: "products", label: "Products", icon: Box },
     { id: "categories", label: "Categories", icon: FolderTree },
+    { id: "blogs", label: "Blogs", icon: BookOpen },
     {
       id: "enquiries",
       label: "Enquiries",
@@ -740,6 +910,210 @@ export default function App() {
       <main className="flex-1 p-5 sm:p-6 lg:p-10 overflow-x-hidden">
         {loadingData && (
           <p className="mb-4 text-sm text-[#7C828E]">Loading latest data...</p>
+        )}
+
+        {activeTab === "hero" && (
+          <form onSubmit={handleSaveHeroSlides} className="space-y-6 max-w-4xl">
+            <PageHeader
+              title="Hero Slider"
+              description="Manage homepage banner slides, headlines, CTA links, and background photography."
+              action={
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHeroSlides((prev) => [
+                      ...prev,
+                      {
+                        id: `slide-${Date.now().toString(36)}`,
+                        title: "Certified Aerospace & Industrial",
+                        highlight: "Consumables",
+                        subtitle:
+                          "Dependable quality and rapid dispatch for airlines, MROs, and fleets.",
+                        ctaText: "See Our Products",
+                        ctaLink: "/products",
+                        image: "/images/hero-aviation.jpg",
+                        active: true,
+                      },
+                    ])
+                  }
+                  className="admin-btn-primary inline-flex items-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add slide
+                </button>
+              }
+            />
+
+            <div className="space-y-4">
+              {heroSlides.map((slide, idx) => (
+                <div
+                  key={slide.id}
+                  className="rounded-2xl border border-black/[0.08] bg-white p-5 space-y-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-3">
+                    <span className="text-sm font-semibold text-[#111317]">
+                      Slide #{idx + 1}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111317]">
+                        <input
+                          type="checkbox"
+                          checked={slide.active}
+                          onChange={(e) =>
+                            setHeroSlides((prev) =>
+                              prev.map((s) =>
+                                s.id === slide.id
+                                  ? { ...s, active: e.target.checked }
+                                  : s,
+                              ),
+                            )
+                          }
+                        />
+                        Active
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroSlides((prev) =>
+                            prev.filter((s) => s.id !== slide.id),
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                    <div className="md:col-span-4 space-y-2">
+                      <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.08] bg-[#F4F5F7]">
+                        <img
+                          src={slide.image}
+                          alt={slide.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <label className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-black/[0.1] bg-[#F4F5F7] px-3 py-2 text-xs font-semibold text-[#111317] hover:bg-[#E7EAF0] cursor-pointer">
+                        {heroUploadingId === slide.id
+                          ? "Uploading..."
+                          : "Upload Slide Image"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleHeroImageUpload(slide.id, e)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="md:col-span-8 space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="admin-label">Headline</label>
+                          <input
+                            required
+                            value={slide.title}
+                            onChange={(e) =>
+                              setHeroSlides((prev) =>
+                                prev.map((s) =>
+                                  s.id === slide.id
+                                    ? { ...s, title: e.target.value }
+                                    : s,
+                                ),
+                              )
+                            }
+                            className="admin-input"
+                          />
+                        </div>
+                        <div>
+                          <label className="admin-label">Highlight Word</label>
+                          <input
+                            value={slide.highlight}
+                            onChange={(e) =>
+                              setHeroSlides((prev) =>
+                                prev.map((s) =>
+                                  s.id === slide.id
+                                    ? { ...s, highlight: e.target.value }
+                                    : s,
+                                ),
+                              )
+                            }
+                            className="admin-input"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="admin-label">Subtitle</label>
+                        <textarea
+                          rows={2}
+                          value={slide.subtitle}
+                          onChange={(e) =>
+                            setHeroSlides((prev) =>
+                              prev.map((s) =>
+                                s.id === slide.id
+                                  ? { ...s, subtitle: e.target.value }
+                                  : s,
+                              ),
+                            )
+                          }
+                          className="admin-input"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="admin-label">Button Text</label>
+                          <input
+                            value={slide.ctaText}
+                            onChange={(e) =>
+                              setHeroSlides((prev) =>
+                                prev.map((s) =>
+                                  s.id === slide.id
+                                    ? { ...s, ctaText: e.target.value }
+                                    : s,
+                                ),
+                              )
+                            }
+                            className="admin-input"
+                          />
+                        </div>
+                        <div>
+                          <label className="admin-label">Button Link</label>
+                          <input
+                            value={slide.ctaLink}
+                            onChange={(e) =>
+                              setHeroSlides((prev) =>
+                                prev.map((s) =>
+                                  s.id === slide.id
+                                    ? { ...s, ctaLink: e.target.value }
+                                    : s,
+                                ),
+                              )
+                            }
+                            className="admin-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-4">
+              <button type="submit" className="admin-btn-primary">
+                Save Hero Slides
+              </button>
+              {heroSavedNotice ? (
+                <span className="text-sm font-medium text-[#15803D]">
+                  {heroSavedNotice}
+                </span>
+              ) : null}
+            </div>
+          </form>
         )}
 
         {activeTab === "dashboard" && (
@@ -1298,6 +1672,219 @@ export default function App() {
                     >
                       Delete
                     </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "blogs" && (
+          <div className="space-y-6">
+            <PageHeader
+              title="Blogs"
+              description="Publish aviation technical guides, traceability updates, and company news."
+              action={
+                <button
+                  type="button"
+                  onClick={openNewBlog}
+                  className="admin-btn-primary inline-flex items-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add blog post
+                </button>
+              }
+            />
+
+            {showBlogForm && (
+              <form
+                onSubmit={handleSaveBlog}
+                className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-4 max-w-4xl"
+              >
+                <h2 className="text-lg font-semibold text-[#111317]">
+                  {editingBlog ? "Edit blog post" : "Create blog post"}
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="admin-label">Title *</label>
+                    <input
+                      required
+                      value={bTitle}
+                      onChange={(e) => setBTitle(e.target.value)}
+                      placeholder="Article headline"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Category</label>
+                    <input
+                      value={bCategory}
+                      onChange={(e) => setBCategory(e.target.value)}
+                      placeholder="e.g. Compliance & Quality"
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="admin-label">Author</label>
+                    <input
+                      value={bAuthor}
+                      onChange={(e) => setBAuthor(e.target.value)}
+                      placeholder="NEXOLITE Editorial Team"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Read time</label>
+                    <input
+                      value={bReadTime}
+                      onChange={(e) => setBReadTime(e.target.value)}
+                      placeholder="4 min read"
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="admin-label">Short Excerpt</label>
+                  <input
+                    value={bExcerpt}
+                    onChange={(e) => setBExcerpt(e.target.value)}
+                    placeholder="Brief summary shown on blog cards..."
+                    className="admin-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="admin-label">Full Content *</label>
+                  <textarea
+                    required
+                    rows={6}
+                    value={bContent}
+                    onChange={(e) => setBContent(e.target.value)}
+                    placeholder="Write the full article content..."
+                    className="admin-input"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-4">
+                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.08] bg-[#F4F5F7]">
+                      <img
+                        src={bImage}
+                        alt="Blog cover"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                  <div className="sm:col-span-8 space-y-3">
+                    <label className="inline-flex items-center gap-2 rounded-lg border border-black/[0.1] bg-[#F4F5F7] px-3.5 py-2 text-xs font-semibold text-[#111317] hover:bg-[#E7EAF0] cursor-pointer">
+                      {bUploading ? "Uploading..." : "Upload Cover Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBlogImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <div>
+                      <label className="inline-flex items-center gap-2 text-sm font-medium text-[#111317]">
+                        <input
+                          type="checkbox"
+                          checked={bPublished}
+                          onChange={(e) => setBPublished(e.target.checked)}
+                        />
+                        Published on website
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button type="submit" className="admin-btn-primary">
+                    {editingBlog ? "Update post" : "Publish post"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBlogForm(false)}
+                    className="rounded-xl border border-black/[0.1] px-4 py-2 text-xs font-semibold text-[#111317]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {blogs.length === 0 ? (
+              <EmptyState
+                title="No blog posts yet"
+                description="Click Add blog post to publish your first article."
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {blogs.map((b) => (
+                  <div
+                    key={b.id}
+                    className="rounded-2xl border border-black/[0.08] bg-white overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-[#F4F5F7] border-b border-black/[0.06]">
+                        <img
+                          src={b.image}
+                          alt={b.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#EA580C]">
+                            {b.category}
+                          </span>
+                          <span className="text-[#7C828E]">{b.createdAt}</span>
+                        </div>
+                        <h3 className="text-sm font-semibold text-[#111317] line-clamp-2">
+                          {b.title}
+                        </h3>
+                        <p className="text-xs text-[#4E535E] line-clamp-2">
+                          {b.excerpt}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-3 border-t border-black/[0.06] flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleBlogPublish(b)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                          b.published
+                            ? "bg-[#111317] text-white"
+                            : "bg-[#F4F5F7] text-[#7C828E]"
+                        }`}
+                      >
+                        {b.published ? "Published" : "Draft"}
+                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => openEditBlog(b)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#111317] hover:underline"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBlog(b.id)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>

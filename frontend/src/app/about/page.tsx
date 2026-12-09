@@ -4,15 +4,20 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Award,
+  BadgeCheck,
   CheckCircle2,
   Clock,
   Compass,
   FileCheck2,
   Globe2,
+  Layers,
   MapPin,
   PackageCheck,
   Plane,
   ShieldCheck,
+  Sparkles,
+  Truck,
   Wrench,
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
@@ -190,6 +195,97 @@ const WORKFLOW_STEPS = [
     icon: Globe2,
     title: "Priority Dispatch",
     desc: "Parts are packed to ATA / ESD standards and shipped from our India hubs to your hangar.",
+  },
+];
+
+const CERTIFICATES = [
+  {
+    code: "FAA 8130-3",
+    title: "Authorized Release Certificate",
+    desc: "Dual-release airworthiness approval tags provided for eligible rotable, engine, and avionics spares.",
+    icon: BadgeCheck,
+    accent: "bg-[#FFF6EC] text-[#EA580C]",
+  },
+  {
+    code: "EASA FORM 1",
+    title: "European Aviation Traceability",
+    desc: "Full receiving-inspection paperwork matching Part-145 maintenance organization audit requirements.",
+    icon: ShieldCheck,
+    accent: "bg-[#EFF6FF] text-[#1D4ED8]",
+  },
+  {
+    code: "AS9120 / ISO",
+    title: "Quality Management Alignment",
+    desc: "Structured lot tracking, shelf-life monitoring, and climate-controlled storage for aviation consumables.",
+    icon: Award,
+    accent: "bg-[#ECFDF3] text-[#15803D]",
+  },
+  {
+    code: "OEM CoC",
+    title: "Back-to-Birth Documentation",
+    desc: "Manufacturer Certificates of Conformance and non-incident statements archived for every batch.",
+    icon: FileCheck2,
+    accent: "bg-[#FAF5FF] text-[#7E22CE]",
+  },
+];
+
+const PRODUCT_BENEFITS = [
+  {
+    icon: ShieldCheck,
+    title: "Verified Airworthiness Trace",
+    desc: "Every part and consumable ships with checked release tags, lot numbers, and shelf-life clarity.",
+  },
+  {
+    icon: Clock,
+    title: "24/7 Priority AOG Dispatch",
+    desc: "Urgent line-maintenance requests receive immediate picking and same-day courier coordination.",
+  },
+  {
+    icon: Sparkles,
+    title: "Direct B2B Volume Pricing",
+    desc: "Transparent commercial quotes tailored to fleet contracts, MRO checks, and recurring orders.",
+  },
+  {
+    icon: Layers,
+    title: "One-Step Multi-SKU Sourcing",
+    desc: "Consolidate engine spares, brakes, sealants, and fasteners under a single accountable vendor.",
+  },
+  {
+    icon: PackageCheck,
+    title: "ATA Spec 300 & ESD Packing",
+    desc: "Shock-protected, moisture-sealed, and static-safe packaging engineered for sensitive rotables.",
+  },
+  {
+    icon: Truck,
+    title: "Reliable Hub Fulfillment",
+    desc: "Fast regional and international shipping from our Sonipat Parts Division and New Delhi office.",
+  },
+];
+
+const TIMELINE_MILESTONES = [
+  {
+    year: "2020",
+    badge: "Foundation",
+    title: "Incorporated in New Delhi",
+    desc: "Established TRUOMEGA AVIATION (INDIA) PRIVATE LIMITED with a focus on dependable aviation consumables and B2B procurement.",
+  },
+  {
+    year: "2022",
+    badge: "Expansion",
+    title: "Sonipat Parts & Tapes Division",
+    desc: "Launched our dedicated Sonipat, Haryana warehouse and automotive/aviation tapes division to scale stocked inventory and dispatch speed.",
+  },
+  {
+    year: "2024",
+    badge: "Traceability",
+    title: "Expanded Rotables & Dual-Release Line",
+    desc: "Added certified turbine spares, carbon brake assemblies, hydraulic actuators, and FAA 8130-3 / EASA Form 1 verified sourcing.",
+  },
+  {
+    year: "2026",
+    badge: "Digital Platform",
+    title: "NEXOLITE B2B Quote & AOG Desk",
+    desc: "Rolled out our unified digital catalog and 24/7 rapid RFQ platform serving 150+ airline, MRO, and industrial fleet teams.",
   },
 ];
 
@@ -436,7 +532,150 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 4. CORE CAPABILITIES (PASTEL EDITORIAL GRID) */}
+      {/* 4. CERTIFICATES & COMPLIANCE */}
+      <section className="py-16 lg:py-20 bg-[#F4F5F7]/60 border-b border-black/[0.06]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
+          <Reveal className="text-center max-w-2xl mx-auto mb-12">
+            <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
+              Certifications &amp; Traceability
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
+              Audit-Ready Quality Standards
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-[#4E535E]">
+              Built for Part-145 receiving inspections with transparent paperwork
+              and batch verification on every shipment.
+            </p>
+          </Reveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {CERTIFICATES.map((cert, idx) => (
+              <Reveal key={cert.code} delayMs={idx * 80}>
+                <div className="rounded-2xl border border-black/[0.07] bg-white p-6 h-full shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4">
+                    <div
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${cert.accent}`}
+                    >
+                      <cert.icon className="h-5 w-5" />
+                    </div>
+                    <span className="font-tech text-[11px] font-semibold uppercase tracking-[0.14em] rounded-md bg-[#F4F5F7] px-2.5 py-1 text-[#111317]">
+                      {cert.code}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-semibold text-[#111317]">
+                    {cert.title}
+                  </h3>
+                  <p className="mt-2 text-xs sm:text-sm text-[#4E535E] leading-relaxed">
+                    {cert.desc}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. BENEFITS OF BUYING NEXOLITE PRODUCTS (SAAS BENTO GRID) */}
+      <section className="py-16 lg:py-20 bg-white border-b border-black/[0.06]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
+          <Reveal className="max-w-2xl mb-12">
+            <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
+              Why Buy From NEXOLITE
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
+              Designed for Modern Aerospace &amp; Fleet Procurement
+            </h2>
+          </Reveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {PRODUCT_BENEFITS.map((benefit, idx) => (
+              <Reveal key={benefit.title} delayMs={idx * 70}>
+                <div className="group rounded-2xl border border-black/[0.07] bg-[#F4F5F7]/45 p-6 h-full hover:bg-white hover:border-[#EA580C]/40 hover:shadow-md transition-all duration-300">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-black/[0.07] text-[#EA580C] mb-4 group-hover:bg-[#EA580C] group-hover:text-white transition-colors">
+                    <benefit.icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-[#111317]">
+                    {benefit.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
+                    {benefit.desc}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. COMPANY STORY TIMELINE (TIMEWISE MILESTONES) */}
+      <section className="py-16 lg:py-24 bg-[#F4F5F7]/60 border-b border-black/[0.06]">
+        <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-10">
+          <Reveal className="text-center max-w-2xl mx-auto mb-14">
+            <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
+              Our Journey
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
+              How NEXOLITE Grew Into a Trusted Supply Partner
+            </h2>
+          </Reveal>
+
+          <div className="relative">
+            {/* Vertical Timeline Line */}
+            <div
+              aria-hidden="true"
+              className="absolute left-4 md:left-1/2 top-0 bottom-0 w-px bg-black/[0.12] md:-translate-x-1/2"
+            />
+
+            <div className="space-y-8 md:space-y-12">
+              {TIMELINE_MILESTONES.map((item, idx) => {
+                const isEven = idx % 2 === 0;
+                return (
+                  <Reveal
+                    key={item.year}
+                    direction={isEven ? "left" : "right"}
+                    delayMs={idx * 90}
+                  >
+                    <div className="relative flex flex-col md:flex-row md:items-center">
+                      {/* Center / Left Dot */}
+                      <div className="absolute left-4 md:left-1/2 top-6 md:top-1/2 -translate-x-1/2 md:-translate-y-1/2 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-[#EA580C] ring-4 ring-[#F4F5F7]" />
+
+                      {/* Card */}
+                      <div
+                        className={`pl-12 md:pl-0 md:w-1/2 ${
+                          isEven ? "md:pr-10 md:text-right" : "md:ml-auto md:pl-10"
+                        }`}
+                      >
+                        <div className="rounded-2xl border border-black/[0.07] bg-white p-6 shadow-xs hover:shadow-md transition-shadow">
+                          <div
+                            className={`flex items-center gap-2.5 mb-2 ${
+                              isEven ? "md:justify-end" : ""
+                            }`}
+                          >
+                            <span className="font-tech text-xs font-semibold rounded-full bg-[#111317] text-white px-3 py-1">
+                              {item.year}
+                            </span>
+                            <span className="font-tech text-[10.5px] uppercase tracking-[0.16em] text-[#EA580C]">
+                              {item.badge}
+                            </span>
+                          </div>
+                          <h3 className="text-lg font-semibold text-[#111317]">
+                            {item.title}
+                          </h3>
+                          <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
+                            {item.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. CORE CAPABILITIES (PASTEL EDITORIAL GRID) */}
       <section className="py-16 lg:py-20 bg-[#F4F5F7]/60 border-b border-black/[0.06]">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
           <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">

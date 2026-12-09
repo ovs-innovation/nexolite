@@ -44,6 +44,31 @@ export interface Enquiry {
   createdAt: string;
 }
 
+export interface HeroSlide {
+  id: string;
+  title: string;
+  highlight: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  image: string;
+  active: boolean;
+}
+
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  content: string;
+  image: string;
+  author: string;
+  readTime: string;
+  published: boolean;
+  createdAt: string;
+}
+
 export interface BrandSettings {
   companyName: string;
   lightLogoUrl: string;
