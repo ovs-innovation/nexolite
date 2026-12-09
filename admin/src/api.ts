@@ -19,6 +19,7 @@ export interface Product {
   featured: boolean;
   specs: { label: string; value: string }[];
   applications: string[];
+  technicalDocuments?: { name: string; url: string }[];
 }
 
 export interface CategoryInfo {
@@ -69,8 +70,39 @@ export interface BlogPost {
   createdAt: string;
 }
 
+export interface JobOpening {
+  id: string;
+  title: string;
+  department: string;
+  location: string;
+  type: string;
+  experience: string;
+  summary: string;
+  requirements: string[];
+  published: boolean;
+  createdAt: string;
+}
+
+export interface CareerPageSettings {
+  badge: string;
+  title: string;
+  highlight: string;
+  subtitle: string;
+  heroImage: string;
+}
+
+export interface RegisteredUser {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  createdAt: string;
+}
+
 export interface BrandSettings {
   companyName: string;
+  contactPerson?: string;
   lightLogoUrl: string;
   darkLogoUrl: string;
   tagline: string;

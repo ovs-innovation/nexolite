@@ -4,19 +4,34 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   BlogPost,
   BrandSettings,
+  CareerPageSettings,
   CATEGORY_CARDS,
   CategoryInfo,
   DEFAULT_BLOGS,
   DEFAULT_BRAND_SETTINGS,
+  DEFAULT_CAREER_PAGE,
+  DEFAULT_CAREERS,
   DEFAULT_HERO_SLIDES,
   Enquiry,
   HeroSlide,
   INITIAL_PRODUCTS,
+  JobOpening,
   Product,
 } from "@/data/nexoliteData";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 const QUOTE_STORAGE_KEY = "nexolite_quote_cart_v1";
+const USER_TOKEN_KEY = "nexolite_user_jwt";
+const USER_PROFILE_KEY = "nexolite_user_profile_v1";
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  createdAt: string;
+}
 
 export interface QuoteItem {
   product: Product;
@@ -28,7 +43,20 @@ interface BrandContextValue {
   categories: CategoryInfo[];
   heroSlides: HeroSlide[];
   blogs: BlogPost[];
+  careers: JobOpening[];
+  careerPage: CareerPageSettings;
   products: Product[];
+  user: PublicUser | null;
+  authReady: boolean;
+  loginUser: (email: string, password: string) => Promise<PublicUser>;
+  registerUser: (payload: {
+    name: string;
+    company?: string;
+    email: string;
+    phone?: string;
+    password: string;
+  }) => Promise<PublicUser>;
+  logoutUser: () => void;
   quoteItems: QuoteItem[];
   quoteCount: number;
   isQuoteDrawerOpen: boolean;
@@ -50,9 +78,57 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORY_CARDS);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
   const [blogs, setBlogs] = useState<BlogPost[]>(DEFAULT_BLOGS);
+  const [careers, setCareers] = useState<JobOpening[]>(DEFAULT_CAREERS);
+  const [careerPage, setCareerPage] =
+    useState<CareerPageSettings>(DEFAULT_CAREER_PAGE);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [quoteItems, setQuoteItems] = useState<QuoteItem[]>([]);
   const [isQuoteDrawerOpen, setQuoteDrawerOpen] = useState(false);
+
+  // Hydrate persisted user session
+  useEffect(() => {
+    let active = true;
+    async function hydrateUser() {
+      try {
+        const savedToken = window.localStorage.getItem(USER_TOKEN_KEY);
+        const savedUser = window.localStorage.getItem(USER_PROFILE_KEY);
+        if (savedUser) {
+          setUser(JSON.parse(savedUser) as PublicUser);
+        }
+        if (!savedToken) {
+          if (active) setAuthReady(true);
+          return;
+        }
+        const res = await fetch(`${API_URL}/api/users/me`, {
+          headers: { Authorization: `Bearer ${savedToken}` },
+          cache: "no-store",
+        });
+        if (!active) return;
+        if (res.ok) {
+          const data = (await res.json()) as { user: PublicUser };
+          setUser(data.user);
+          window.localStorage.setItem(
+            USER_PROFILE_KEY,
+            JSON.stringify(data.user)
+          );
+        } else if (res.status === 401 || res.status === 403) {
+          window.localStorage.removeItem(USER_TOKEN_KEY);
+          window.localStorage.removeItem(USER_PROFILE_KEY);
+          setUser(null);
+        }
+      } catch {
+        // Ignore network errors while backend is offline
+      } finally {
+        if (active) setAuthReady(true);
+      }
+    }
+    hydrateUser();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Hydrate persisted quote cart from localStorage
   useEffect(() => {
@@ -84,14 +160,23 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     async function loadPublicData() {
       try {
-        const [brandRes, catRes, prodRes, slidesRes, blogsRes] =
-          await Promise.all([
-            fetch(`${API_URL}/api/brand`, { cache: "no-store" }),
-            fetch(`${API_URL}/api/categories`, { cache: "no-store" }),
-            fetch(`${API_URL}/api/products`, { cache: "no-store" }),
-            fetch(`${API_URL}/api/hero-slides`, { cache: "no-store" }),
-            fetch(`${API_URL}/api/blogs`, { cache: "no-store" }),
-          ]);
+        const [
+          brandRes,
+          catRes,
+          prodRes,
+          slidesRes,
+          blogsRes,
+          careersRes,
+          careerPageRes,
+        ] = await Promise.all([
+          fetch(`${API_URL}/api/brand`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/categories`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/products`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/hero-slides`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/blogs`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/careers`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/career-page`, { cache: "no-store" }),
+        ]);
         if (!active) return;
         if (brandRes.ok) setBrand(await brandRes.json());
         if (catRes.ok) setCategories(await catRes.json());
@@ -103,6 +188,14 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
         if (blogsRes.ok) {
           const data = (await blogsRes.json()) as BlogPost[];
           if (Array.isArray(data)) setBlogs(data);
+        }
+        if (careersRes.ok) {
+          const data = (await careersRes.json()) as JobOpening[];
+          if (Array.isArray(data)) setCareers(data);
+        }
+        if (careerPageRes.ok) {
+          const data = (await careerPageRes.json()) as CareerPageSettings;
+          if (data && data.title) setCareerPage(data);
         }
       } catch {
         // Keep seeded fallback data when backend is offline
@@ -163,27 +256,77 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
 
   const quoteCount = quoteItems.reduce((sum, item) => sum + item.quantity, 0);
 
+  const loginUser = async (email: string, password: string): Promise<PublicUser> => {
+    const res = await fetch(`${API_URL}/api/users/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Sign in failed");
+    }
+    window.localStorage.setItem(USER_TOKEN_KEY, data.token);
+    window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(data.user));
+    setUser(data.user as PublicUser);
+    return data.user as PublicUser;
+  };
+
+  const registerUser = async (payload: {
+    name: string;
+    company?: string;
+    email: string;
+    phone?: string;
+    password: string;
+  }): Promise<PublicUser> => {
+    const res = await fetch(`${API_URL}/api/users/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Registration failed");
+    }
+    window.localStorage.setItem(USER_TOKEN_KEY, data.token);
+    window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(data.user));
+    setUser(data.user as PublicUser);
+    return data.user as PublicUser;
+  };
+
+  const logoutUser = () => {
+    window.localStorage.removeItem(USER_TOKEN_KEY);
+    window.localStorage.removeItem(USER_PROFILE_KEY);
+    setUser(null);
+  };
+
   const addEnquiry = async (
     enquiry: Omit<Enquiry, "id" | "status" | "createdAt">
   ): Promise<Enquiry> => {
-    try {
-      const res = await fetch(`${API_URL}/api/enquiries`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(enquiry),
-      });
-      if (res.ok) {
-        return (await res.json()) as Enquiry;
-      }
-    } catch {
-      // Fallback if backend is offline
+    const token = window.localStorage.getItem(USER_TOKEN_KEY);
+    if (!token) {
+      throw new Error("Please sign in or register before sending an enquiry.");
     }
-    return {
-      ...enquiry,
-      id: `ENQ-${Math.floor(1050 + Math.random() * 8900)}`,
-      status: "New",
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
+
+    const res = await fetch(`${API_URL}/api/enquiries`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(enquiry),
+    });
+    const data = (await res.json().catch(() => ({}))) as
+      | Enquiry
+      | { error?: string };
+    if (!res.ok) {
+      throw new Error(
+        "error" in data && data.error
+          ? data.error
+          : "Could not send your enquiry. Please try again.",
+      );
+    }
+    return data as Enquiry;
   };
 
   return (
@@ -193,7 +336,14 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
         categories,
         heroSlides,
         blogs,
+        careers,
+        careerPage,
         products,
+        user,
+        authReady,
+        loginUser,
+        registerUser,
+        logoutUser,
         quoteItems,
         quoteCount,
         isQuoteDrawerOpen,

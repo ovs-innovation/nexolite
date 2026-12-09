@@ -12,9 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
+import { EnquiryAuthGate } from "@/components/EnquiryAuthGate";
 
 export function QuoteDrawer() {
   const {
+    user,
     quoteItems,
     isQuoteDrawerOpen,
     setQuoteDrawerOpen,
@@ -32,7 +34,16 @@ export function QuoteDrawer() {
   const [notes, setNotes] = useState("");
   const [isAog, setIsAog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isQuoteDrawerOpen || !user) return;
+    setName((prev) => prev || user.name || "");
+    setCompany((prev) => prev || user.company || "");
+    setEmail((prev) => prev || user.email || "");
+    setPhone((prev) => prev || user.phone || "");
+  }, [isQuoteDrawerOpen, user]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,6 +64,7 @@ export function QuoteDrawer() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError("");
 
     const summaryList =
       quoteItems.length > 0
@@ -78,32 +90,39 @@ export function QuoteDrawer() {
       .filter(Boolean)
       .join("\n");
 
-    const created = await addEnquiry({
-      name,
-      company,
-      email,
-      phone,
-      productId: quoteItems[0]?.product.id,
-      productName:
-        quoteItems.length === 1
-          ? quoteItems[0].product.name
-          : quoteItems.length > 1
-            ? `Multi-Part Quote (${quoteItems.length} Parts)`
-            : "General Parts Enquiry",
-      quantity: totalQty,
-      message: fullMessage,
-    });
+    try {
+      const created = await addEnquiry({
+        name,
+        company,
+        email,
+        phone,
+        productId: quoteItems[0]?.product.id,
+        productName:
+          quoteItems.length === 1
+            ? quoteItems[0].product.name
+            : quoteItems.length > 1
+              ? `Multi-Part Quote (${quoteItems.length} Parts)`
+              : "General Parts Enquiry",
+        quantity: totalQty,
+        message: fullMessage,
+      });
 
-    setSubmitting(false);
-    setSubmittedId(created.id);
-    clearQuote();
-    setName("");
-    setCompany("");
-    setEmail("");
-    setPhone("");
-    setAircraftType("");
-    setNotes("");
-    setIsAog(false);
+      setSubmittedId(created.id);
+      clearQuote();
+      setName("");
+      setCompany("");
+      setEmail("");
+      setPhone("");
+      setAircraftType("");
+      setNotes("");
+      setIsAog(false);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Could not send your enquiry.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const leadItem = quoteItems[0];
@@ -392,11 +411,19 @@ export function QuoteDrawer() {
 
               {/* RIGHT SIDE: Buyer & Dispatch Details Form */}
               <div className="md:col-span-7 flex flex-col justify-between p-4 sm:p-6">
+                <EnquiryAuthGate
+                  onAuthNavigate={() => setQuoteDrawerOpen(false)}
+                >
                 <form
                   id="quote-drawer-form"
                   onSubmit={handleSubmit}
                   className="space-y-3.5"
                 >
+                  {submitError ? (
+                    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {submitError}
+                    </p>
+                  ) : null}
                   <div>
                     <h3 className="text-sm sm:text-base font-semibold text-gray-900">
                       Buyer &amp; Dispatch Details
@@ -530,6 +557,7 @@ export function QuoteDrawer() {
                     </p>
                   </div>
                 </form>
+                </EnquiryAuthGate>
               </div>
             </div>
           )}

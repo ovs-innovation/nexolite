@@ -20,6 +20,7 @@ export interface Product {
   featured: boolean;
   specs: { label: string; value: string }[];
   applications: string[];
+  technicalDocuments?: { name: string; url: string }[];
 }
 
 export interface CategoryInfo {
@@ -47,6 +48,7 @@ export interface Enquiry {
 
 export interface BrandSettings {
   companyName: string;
+  contactPerson?: string;
   lightLogoUrl: string;
   darkLogoUrl: string;
   tagline: string;
@@ -82,12 +84,47 @@ export interface BlogPost {
   createdAt: string;
 }
 
+export interface JobOpening {
+  id: string;
+  title: string;
+  department: string;
+  location: string;
+  type: string;
+  experience: string;
+  summary: string;
+  requirements: string[];
+  published: boolean;
+  createdAt: string;
+}
+
+export interface CareerPageSettings {
+  badge: string;
+  title: string;
+  highlight: string;
+  subtitle: string;
+  heroImage: string;
+}
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  passwordHash: string;
+  role: "user";
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   brand: BrandSettings;
   categories: CategoryInfo[];
   brands: string[];
   heroSlides: HeroSlide[];
   blogs: BlogPost[];
+  careers: JobOpening[];
+  careerPage: CareerPageSettings;
+  users?: UserAccount[];
   products: Product[];
   enquiries: Enquiry[];
 }
@@ -178,80 +215,180 @@ export const DEFAULT_BLOGS: BlogPost[] = [
   },
 ];
 
+export const DEFAULT_CAREER_PAGE: CareerPageSettings = {
+  badge: "Careers at NEXOLITE",
+  title: "Build the Future of",
+  highlight: "Aerospace & Industrial Supply.",
+  subtitle:
+    "Join our Sonipat and New Delhi teams. We are looking for detail-oriented professionals in aviation procurement, QA traceability, and AOG logistics.",
+  heroImage: "/images/company-intro.jpg",
+};
+
+export const DEFAULT_CAREERS: JobOpening[] = [
+  {
+    id: "job-procurement-exec",
+    title: "Aviation Procurement & RFQ Executive",
+    department: "Sales & Procurement",
+    location: "New Delhi / Sonipat",
+    type: "Full-Time",
+    experience: "2–5 Years",
+    summary:
+      "Manage inbound airline and Part-145 MRO RFQs, cross-reference aerospace part numbers, and coordinate OEM/stockist quotations.",
+    requirements: [
+      "Experience in aviation spares, consumables, or industrial B2B procurement",
+      "Strong familiarity with P/N cross-referencing and commercial quoting",
+      "Clear written & verbal communication with domestic and global vendors",
+    ],
+    published: true,
+    createdAt: "2026-12-08",
+  },
+  {
+    id: "job-qa-trace",
+    title: "Quality & Traceability Specialist",
+    department: "Quality & Compliance",
+    location: "Sonipat, Haryana",
+    type: "Full-Time",
+    experience: "3+ Years",
+    summary:
+      "Inspect incoming aviation rotables and consumables, verify FAA 8130-3 / EASA Form 1 / CoC documentation, and maintain shelf-life audits.",
+    requirements: [
+      "Working knowledge of FAA 8130-3, EASA Form 1, and OEM CoC paperwork",
+      "Attention to batch lot tracking, FIFO rotation, and ESD packaging norms",
+      "Prior experience in Part-145 stores or aerospace QA preferred",
+    ],
+    published: true,
+    createdAt: "2026-12-08",
+  },
+  {
+    id: "job-logistics-coord",
+    title: "Warehouse & AOG Dispatch Coordinator",
+    department: "Operations & Logistics",
+    location: "Sonipat, Haryana",
+    type: "Full-Time",
+    experience: "1–4 Years",
+    summary:
+      "Coordinate high-priority AOG picking, ATA Spec 300 packing, inventory staging, and domestic/international courier dispatch.",
+    requirements: [
+      "Hands-on experience in warehouse inventory & urgent dispatch workflows",
+      "Familiarity with dangerous goods / temperature-controlled handling a plus",
+      "High ownership for on-time dispatch SLAs",
+    ],
+    published: true,
+    createdAt: "2026-12-08",
+  },
+  {
+    id: "job-b2b-account",
+    title: "B2B Key Account Manager — Aviation & Fleet",
+    department: "Sales & Procurement",
+    location: "New Delhi (Hybrid)",
+    type: "Full-Time",
+    experience: "3–6 Years",
+    summary:
+      "Build long-term supply partnerships with airlines, MRO hangars, and automotive/industrial fleet operators across India.",
+    requirements: [
+      "Proven B2B account management track record in aviation or industrial supply",
+      "Ability to structure recurring supply contracts and multi-SKU BOMs",
+      "Willingness to travel to regional hubs and customer facilities",
+    ],
+    published: true,
+    createdAt: "2026-12-08",
+  },
+];
+
 const SEED_DATA: DatabaseSchema = {
   brand: {
     companyName: "NEXOLITE AEROSPACE PARTS PVT. LTD.",
+    contactPerson: "Rajeev Kumar",
     lightLogoUrl: "/images/logo-light.png",
     darkLogoUrl: "/images/logo-dark.png",
     tagline: "Where Expertise Meets Agility",
     contactEmail: "sales@nexolite.in",
-    contactPhone: "+91 92204 42292",
-    whatsapp: "+91 92204 42292",
+    contactPhone: "9667964666",
+    whatsapp: "9667964666",
     address: "NEXOLITE AVIATION PARTS DIVISION, SONIPAT, HARYANA, INDIA - 131001",
     registeredAddress:
       "PLOT NO : 57, BLOCK C, NANHEY PARK, UTTAM NAGAR, WEST DELHI - 110059",
   },
   categories: [
     {
-      id: "engine-propulsion",
-      name: "Engine & Propulsion Parts",
-      description:
-        "High-pressure turbine blades, compressor seals, igniters, fuel nozzles, and APU replacement components.",
-      image: "/images/cat-hero-engine.jpg",
+      id: "adhesives",
+      name: "Adhesives",
+      description: "Aerospace and industrial structural bonding adhesives.",
+      image: "/images/prod-cat-adhesives.jpg",
     },
     {
-      id: "landing-gear-hydraulics",
-      name: "Landing Gear & Hydraulics",
-      description:
-        "Main & nose gear actuators, carbon brake assemblies, hydraulic pumps, shock struts, and O-ring seal kits.",
-      image: "/images/cat-card-brakes.jpg",
+      id: "coatings",
+      name: "Coatings",
+      description: "Protective aerospace coatings and primers.",
+      image: "/images/prod-cat-coatings.jpg",
     },
     {
-      id: "airframe-fasteners",
-      name: "Airframe & Fasteners",
-      description:
-        "MS/NAS titanium structural bolts, hi-lok collars, control surface bearings, fuselage panels, and airframe hardware.",
+      id: "mechanical-items",
+      name: "Mechanical Items",
+      description: "Precision MRO tools, rivet guns, and torque equipment.",
+      image: "/images/prod-cat-mechanical.jpg",
+    },
+    {
+      id: "cleaners",
+      name: "Cleaners",
+      description: "Fast-evaporating aviation and workshop solvent cleaners.",
+      image: "/images/cat-automotive.jpg",
+    },
+    {
+      id: "lubricants",
+      name: "Lubricants",
+      description: "Synthetic turbine oils and high-load aviation lubricants.",
+      image: "/images/prod-cat-lubricants.jpg",
+    },
+    {
+      id: "mechanical-consumables",
+      name: "Mechanical Consumables",
+      description: "MS/NAS fasteners, safety wire, and airframe hardware.",
       image: "/images/prod-titanium-fasteners.jpg",
     },
     {
-      id: "avionics-rotables",
-      name: "Avionics & Rotables",
-      description:
-        "Flight deck displays, heated pitot-static sensors, cockpit switches, navigation antennas, and certified rotables.",
-      image: "/images/cat-card-avionics.jpg",
+      id: "tapes",
+      name: "Tapes",
+      description: "Kapton, aluminum foil, PTFE, and industrial masking tapes.",
+      image: "/images/prod-cat-tapes.jpg",
     },
     {
-      id: "hydraulics-actuators",
-      name: "Hydraulic Actuators",
-      description:
-        "Precision flight-control and landing gear hydraulic actuators for high-frequency pressure cycling.",
-      image: "/images/prod-hydraulic-actuator.jpg",
+      id: "ndt-chemicals",
+      name: "NDT Chemicals",
+      description: "Non-destructive testing penetrants, developers, and removers.",
+      image: "/images/prod-cat-ndt.jpg",
     },
     {
-      id: "apu-systems",
-      name: "APU Systems",
-      description:
-        "APU starter-generators and igniter modules for rapid gate turnarounds.",
-      image: "/images/prod-apu-starter.jpg",
+      id: "oils",
+      name: "Oils",
+      description: "Aviation turbine oils, hydraulic fluids, and fleet oils.",
+      image: "/images/industry-automotive.jpg",
     },
     {
-      id: "sealants-consumables",
-      name: "Sealants & Consumables",
-      description:
-        "Aerospace sealants, tapes, and hangar consumables with controlled shelf-life handling.",
+      id: "paints",
+      name: "Paints",
+      description: "Aircraft exterior topcoats and corrosion-resistant paints.",
+      image: "/images/prod-cat-coatings.jpg",
+    },
+    {
+      id: "greases",
+      name: "Greases",
+      description: "Extreme-pressure airframe, wheel bearing, and synthetic greases.",
+      image: "/images/prod-cat-lubricants.jpg",
+    },
+    {
+      id: "sealants",
+      name: "Sealants",
+      description: "Polysulfide fuel-tank, fuselage, and firewall sealants.",
       image: "/images/cat-aviation.jpg",
-    },
-    {
-      id: "lubricants-oils",
-      name: "Lubricants & Oils",
-      description:
-        "Synthetic turbine oils and aerospace lubricants for MRO and line maintenance.",
-      image: "/images/industry-aviation.jpg",
     },
   ],
   brands: ["NEXOLITE"],
   heroSlides: DEFAULT_HERO_SLIDES,
   blogs: DEFAULT_BLOGS,
+  careers: DEFAULT_CAREERS,
+  careerPage: DEFAULT_CAREER_PAGE,
+  users: [],
   products: [
     {
       id: "nx-eng-780t",

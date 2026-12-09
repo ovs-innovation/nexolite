@@ -54,7 +54,9 @@ export function Footer() {
                   { href: "/about", label: "About us" },
                   { href: "/products", label: "Products" },
                   { href: "/blogs", label: "Blogs" },
+                  { href: "/careers", label: "Careers" },
                   { href: "/contact", label: "Contact Us" },
+                  { href: "/login", label: "Buyer Login / Register" },
                 ].map((link) => (
                   <li key={link.href}>
                     <Link
@@ -94,6 +96,9 @@ export function Footer() {
               </h4>
               <p className="text-sm leading-relaxed mb-3">{brand.address}</p>
               <p className="text-sm leading-relaxed">
+                <strong className="text-white/90">Contact:</strong>{" "}
+                {brand.contactPerson || "Rajeev Kumar"}
+                <br />
                 <strong className="text-white/90">WhatsApp:</strong>{" "}
                 {brand.whatsapp}
                 <br />

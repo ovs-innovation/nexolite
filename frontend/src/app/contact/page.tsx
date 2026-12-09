@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
+import { EnquiryAuthGate } from "@/components/EnquiryAuthGate";
 import { Reveal } from "@/components/Reveal";
 
 const ENQUIRY_TYPES = [
@@ -56,14 +57,18 @@ export default function ContactPage() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const whatsappDigits = brand.whatsapp.replace(/[^0-9]/g, "");
+  const rawDigits = brand.whatsapp.replace(/[^0-9]/g, "");
+  const whatsappDigits =
+    rawDigits.length === 10 ? `91${rawDigits}` : rawDigits;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError("");
     try {
       const created = await addEnquiry({
         name,
@@ -84,6 +89,10 @@ export default function ContactPage() {
       setEmail("");
       setPhone("");
       setMessage("");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Could not send your enquiry.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -171,7 +180,8 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="font-tech text-[10px] uppercase tracking-[0.16em] text-[#7C828E]">
-                        WhatsApp Quick Desk
+                        WhatsApp Quick Desk &bull;{" "}
+                        {brand.contactPerson || "Rajeev Kumar"}
                       </p>
                       <p className="mt-0.5 text-base font-semibold text-[#111317]">
                         {brand.whatsapp}
@@ -305,7 +315,13 @@ export default function ContactPage() {
                       </button>
                     </div>
                   ) : (
+                    <EnquiryAuthGate>
                     <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                      {submitError ? (
+                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                          {submitError}
+                        </p>
+                      ) : null}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-xs font-medium text-[#4E535E] mb-1.5">
@@ -415,6 +431,7 @@ export default function ContactPage() {
                         </span>
                       </button>
                     </form>
+                    </EnquiryAuthGate>
                   )}
                 </div>
               </Reveal>

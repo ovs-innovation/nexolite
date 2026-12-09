@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "crypto";
 import { v2 as cloudinary } from "cloudinary";
 import cors from "cors";
 import express from "express";
@@ -11,10 +12,22 @@ import {
   DEFAULT_HERO_SLIDES,
   BlogPost,
   DEFAULT_BLOGS,
+  JobOpening,
+  DEFAULT_CAREERS,
+  CareerPageSettings,
+  DEFAULT_CAREER_PAGE,
+  UserAccount,
 } from "./db.js";
-import { requireAdmin, signAdminToken } from "./middleware/auth.js";
+import {
+  AuthRequest,
+  requireAdmin,
+  requireUser,
+  signAdminToken,
+  signUserToken,
+} from "./middleware/auth.js";
 import {
   BlogModel,
+  CareerModel,
   CategoryModel,
   cleanDoc,
   connectMongo,
@@ -22,6 +35,7 @@ import {
   isMongoConnected,
   ProductModel,
   SiteConfigModel,
+  UserModel,
 } from "./mongo.js";
 
 const app = express();
@@ -141,6 +155,31 @@ app.get("/api/blogs/:id", async (req, res) => {
   res.json(post);
 });
 
+app.get("/api/career-page", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.careerPage) {
+      res.json(cfg.careerPage);
+      return;
+    }
+  }
+  const db = readDb();
+  res.json(db.careerPage || DEFAULT_CAREER_PAGE);
+});
+
+app.get("/api/careers", async (_req, res) => {
+  if (isMongoConnected()) {
+    const jobs = await CareerModel.find({ published: true })
+      .sort({ savedAt: -1 })
+      .lean();
+    res.json(jobs.map((j) => cleanDoc(j as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  const list = Array.isArray(db.careers) ? db.careers : DEFAULT_CAREERS;
+  res.json(list.filter((j) => j.published));
+});
+
 app.get("/api/categories", async (_req, res) => {
   if (isMongoConnected()) {
     const cats = await CategoryModel.find().lean();
@@ -187,7 +226,7 @@ app.get("/api/products/:id", async (req, res) => {
   res.json(product);
 });
 
-app.post("/api/enquiries", async (req, res) => {
+app.post("/api/enquiries", requireUser, async (req, res) => {
   const body = req.body as Partial<Enquiry>;
   if (!body.name || !body.email || !body.message) {
     res.status(400).json({ error: "Name, email, and message are required" });
@@ -244,6 +283,161 @@ app.post("/api/auth/login", (req, res) => {
   res.status(401).json({ error: "Invalid administrator credentials" });
 });
 
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  const [salt, key] = stored.split(":");
+  if (!salt || !key) return false;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const keyBuf = Buffer.from(key, "hex");
+  if (derived.length !== keyBuf.length) return false;
+  return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+function sanitizeUser(u: UserAccount) {
+  return {
+    id: u.id,
+    name: u.name,
+    company: u.company,
+    email: u.email,
+    phone: u.phone,
+    createdAt: u.createdAt,
+  };
+}
+
+app.post("/api/users/register", async (req, res) => {
+  const body = req.body as {
+    name?: string;
+    company?: string;
+    email?: string;
+    phone?: string;
+    password?: string;
+  };
+  const name = body.name?.trim() || "";
+  const email = body.email?.trim().toLowerCase() || "";
+  const password = body.password || "";
+
+  if (!name || !email || !password) {
+    res
+      .status(400)
+      .json({ error: "Name, email, and password are required" });
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400).json({ error: "Please provide a valid email address" });
+    return;
+  }
+  if (password.length < 6) {
+    res
+      .status(400)
+      .json({ error: "Password must be at least 6 characters long" });
+    return;
+  }
+
+  const created: UserAccount = {
+    id: `usr-${Date.now().toString(36)}`,
+    name,
+    company: body.company?.trim() || "",
+    email,
+    phone: body.phone?.trim() || "",
+    passwordHash: hashPassword(password),
+    role: "user",
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  if (isMongoConnected()) {
+    const existing = await UserModel.findOne({ email }).lean();
+    if (existing) {
+      res
+        .status(409)
+        .json({ error: "An account with this email already exists" });
+      return;
+    }
+    const doc = await UserModel.create(created);
+    const token = signUserToken({ id: created.id, email: created.email });
+    res
+      .status(201)
+      .json({ token, user: sanitizeUser(cleanDoc<UserAccount>(doc.toObject())!) });
+    return;
+  }
+
+  const db = readDb();
+  const users = db.users || [];
+  if (users.some((u) => u.email.toLowerCase() === email)) {
+    res
+      .status(409)
+      .json({ error: "An account with this email already exists" });
+    return;
+  }
+  db.users = [created, ...users];
+  writeDb(db);
+  const token = signUserToken({ id: created.id, email: created.email });
+  res.status(201).json({ token, user: sanitizeUser(created) });
+});
+
+app.post("/api/users/login", async (req, res) => {
+  const body = req.body as { email?: string; password?: string };
+  const email = body.email?.trim().toLowerCase() || "";
+  const password = body.password || "";
+
+  if (!email || !password) {
+    res.status(400).json({ error: "Email and password are required" });
+    return;
+  }
+
+  if (isMongoConnected()) {
+    const doc = await UserModel.findOne({ email }).lean();
+    const user = cleanDoc<UserAccount>(doc as Record<string, unknown> | null);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Invalid email or password" });
+      return;
+    }
+    const token = signUserToken({ id: user.id, email: user.email });
+    res.json({ token, user: sanitizeUser(user) });
+    return;
+  }
+
+  const db = readDb();
+  const user = (db.users || []).find((u) => u.email.toLowerCase() === email);
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    res.status(401).json({ error: "Invalid email or password" });
+    return;
+  }
+  const token = signUserToken({ id: user.id, email: user.email });
+  res.json({ token, user: sanitizeUser(user) });
+});
+
+app.get("/api/users/me", requireUser, async (req: AuthRequest, res) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  if (isMongoConnected()) {
+    const doc = await UserModel.findOne({ id: userId }).lean();
+    const user = cleanDoc<UserAccount>(doc as Record<string, unknown> | null);
+    if (!user) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    res.json({ user: sanitizeUser(user) });
+    return;
+  }
+
+  const db = readDb();
+  const user = (db.users || []).find((u) => u.id === userId);
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+  res.json({ user: sanitizeUser(user) });
+});
+
 // ========================
 // PROTECTED ADMIN ENDPOINTS
 // ========================
@@ -256,6 +450,58 @@ app.get("/api/admin/products", requireAdmin, async (_req, res) => {
   }
   const db = readDb();
   res.json(db.products);
+});
+
+app.post("/api/admin/uploads/technical-document", requireAdmin, async (req, res) => {
+  const { document, fileName, mimeType } = req.body as {
+    document?: string;
+    fileName?: string;
+    mimeType?: string;
+  };
+
+  if (
+    !document ||
+    !/^data:[^;]+;base64,/i.test(document) ||
+    !fileName
+  ) {
+    res.status(400).json({ error: "A valid document data URL is required" });
+    return;
+  }
+
+  const allowedMimeTypes = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "text/plain",
+  ];
+  if (mimeType && !allowedMimeTypes.includes(mimeType)) {
+    res.status(400).json({ error: "Unsupported technical document format" });
+    return;
+  }
+
+  if (
+    !cloudinaryCredentials.cloud_name ||
+    !cloudinaryCredentials.api_key ||
+    !cloudinaryCredentials.api_secret
+  ) {
+    res.status(500).json({ error: "Cloudinary is not configured" });
+    return;
+  }
+
+  try {
+    const uploaded = await cloudinary.uploader.upload(document, {
+      folder: process.env.CLOUDINARY_FOLDER
+        ? `${process.env.CLOUDINARY_FOLDER}/technical-documents`
+        : "nexolite/technical-documents",
+      resource_type: "raw",
+      public_id: fileName.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "-"),
+    });
+    res.status(201).json({ url: uploaded.secure_url });
+  } catch {
+    res.status(502).json({ error: "Technical document upload failed" });
+  }
 });
 
 app.post("/api/admin/uploads/product-image", requireAdmin, async (req, res) => {
@@ -304,6 +550,7 @@ app.post("/api/admin/products", requireAdmin, async (req, res) => {
     published: body.published ?? true,
     featured: body.featured ?? false,
     inStock: body.inStock ?? true,
+    technicalDocuments: body.technicalDocuments ?? [],
   };
 
   if (isMongoConnected()) {
@@ -393,6 +640,42 @@ app.delete("/api/admin/categories/:id", requireAdmin, async (req, res) => {
   db.categories = db.categories.filter((c) => c.id !== req.params.id);
   writeDb(db);
   res.json({ ok: true });
+});
+
+app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+  const { name, description, image } = req.body as {
+    name?: string;
+    description?: string;
+    image?: string;
+  };
+  const updates: Record<string, string> = {};
+  if (name !== undefined) updates.name = name;
+  if (description !== undefined) updates.description = description;
+  if (image !== undefined) updates.image = image;
+
+  if (isMongoConnected()) {
+    const updated = await CategoryModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: updates },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      res.status(404).json({ error: "Category not found" });
+      return;
+    }
+    res.json(cleanDoc(updated as Record<string, unknown>));
+    return;
+  }
+
+  const db = readDb();
+  const idx = db.categories.findIndex((c) => c.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: "Category not found" });
+    return;
+  }
+  db.categories[idx] = { ...db.categories[idx], ...updates };
+  writeDb(db);
+  res.json(db.categories[idx]);
 });
 
 app.post("/api/admin/brands", requireAdmin, async (req, res) => {
@@ -639,6 +922,195 @@ app.delete("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
 
   const db = readDb();
   db.blogs = (db.blogs || DEFAULT_BLOGS).filter((b) => b.id !== req.params.id);
+  writeDb(db);
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/career-page", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.careerPage) {
+      res.json(cfg.careerPage);
+      return;
+    }
+  }
+  const db = readDb();
+  res.json(db.careerPage || DEFAULT_CAREER_PAGE);
+});
+
+app.put("/api/admin/career-page", requireAdmin, async (req, res) => {
+  const incoming = req.body as Partial<CareerPageSettings>;
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.careerPage = {
+        ...(cfg.careerPage || DEFAULT_CAREER_PAGE),
+        ...incoming,
+      };
+      cfg.markModified("careerPage");
+      await cfg.save();
+      res.json(cfg.careerPage);
+      return;
+    }
+  }
+
+  const db = readDb();
+  db.careerPage = {
+    ...(db.careerPage || DEFAULT_CAREER_PAGE),
+    ...incoming,
+  };
+  writeDb(db);
+  res.json(db.careerPage);
+});
+
+app.get("/api/admin/careers", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const jobs = await CareerModel.find().sort({ savedAt: -1 }).lean();
+    res.json(jobs.map((j) => cleanDoc(j as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  res.json(Array.isArray(db.careers) ? db.careers : DEFAULT_CAREERS);
+});
+
+app.post("/api/admin/careers", requireAdmin, async (req, res) => {
+  const body = req.body as Partial<JobOpening>;
+  if (!body.title || !body.summary) {
+    res.status(400).json({ error: "Role title and summary are required" });
+    return;
+  }
+  const created: JobOpening = {
+    id: `job-${Date.now().toString(36)}`,
+    title: body.title.trim(),
+    department: body.department?.trim() || "Sales & Procurement",
+    location: body.location?.trim() || "New Delhi / Sonipat",
+    type: body.type?.trim() || "Full-Time",
+    experience: body.experience?.trim() || "2+ Years",
+    summary: body.summary.trim(),
+    requirements: Array.isArray(body.requirements)
+      ? body.requirements.map((r) => r.trim()).filter(Boolean)
+      : [],
+    published: body.published ?? true,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  if (isMongoConnected()) {
+    const doc = await CareerModel.create(created);
+    res.status(201).json(cleanDoc(doc.toObject()));
+    return;
+  }
+
+  const db = readDb();
+  const existing = Array.isArray(db.careers) ? db.careers : DEFAULT_CAREERS;
+  db.careers = [created, ...existing];
+  writeDb(db);
+  res.status(201).json(created);
+});
+
+app.put("/api/admin/careers/:id", requireAdmin, async (req, res) => {
+  const body = req.body as Partial<JobOpening>;
+  const updates: Partial<JobOpening> = {};
+  if (body.title !== undefined) updates.title = body.title.trim();
+  if (body.department !== undefined) updates.department = body.department.trim();
+  if (body.location !== undefined) updates.location = body.location.trim();
+  if (body.type !== undefined) updates.type = body.type.trim();
+  if (body.experience !== undefined) updates.experience = body.experience.trim();
+  if (body.summary !== undefined) updates.summary = body.summary.trim();
+  if (body.requirements !== undefined) {
+    updates.requirements = Array.isArray(body.requirements)
+      ? body.requirements.map((r) => r.trim()).filter(Boolean)
+      : [];
+  }
+  if (body.published !== undefined) updates.published = body.published;
+
+  if (isMongoConnected()) {
+    const updated = await CareerModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: updates },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      res.status(404).json({ error: "Job posting not found" });
+      return;
+    }
+    res.json(cleanDoc(updated as Record<string, unknown>));
+    return;
+  }
+
+  const db = readDb();
+  const list = Array.isArray(db.careers) ? db.careers : DEFAULT_CAREERS;
+  const idx = list.findIndex((j) => j.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: "Job posting not found" });
+    return;
+  }
+  list[idx] = { ...list[idx], ...updates };
+  db.careers = list;
+  writeDb(db);
+  res.json(list[idx]);
+});
+
+app.delete("/api/admin/careers/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    await CareerModel.deleteOne({ id: req.params.id });
+    res.json({ ok: true });
+    return;
+  }
+
+  const db = readDb();
+  const list = Array.isArray(db.careers) ? db.careers : DEFAULT_CAREERS;
+  db.careers = list.filter((j) => j.id !== req.params.id);
+  writeDb(db);
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/users", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const docs = await UserModel.find().sort({ savedAt: -1 }).lean();
+    res.json(
+      docs.map((u) => sanitizeUser(cleanDoc<UserAccount>(u as Record<string, unknown>)!))
+    );
+    return;
+  }
+
+  const db = readDb();
+  res.json((db.users || []).map(sanitizeUser));
+});
+
+app.get("/api/admin/users/export", requireAdmin, async (_req, res) => {
+  const users = isMongoConnected()
+    ? (await UserModel.find().sort({ savedAt: -1 }).lean()).map((u) =>
+        sanitizeUser(cleanDoc<UserAccount>(u as Record<string, unknown>)!)
+      )
+    : (readDb().users || []).map(sanitizeUser);
+
+  const header = "ID,Name,Company,Email,Phone,Joined\n";
+  const rows = users
+    .map((u) =>
+      [
+        u.id,
+        `"${u.name}"`,
+        `"${u.company}"`,
+        u.email,
+        `"${u.phone}"`,
+        u.createdAt,
+      ].join(",")
+    )
+    .join("\n");
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", "attachment; filename=nexolite-users.csv");
+  res.send(header + rows);
+});
+
+app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    await UserModel.deleteOne({ id: req.params.id });
+    res.json({ ok: true });
+    return;
+  }
+
+  const db = readDb();
+  db.users = (db.users || []).filter((u) => u.id !== req.params.id);
   writeDb(db);
   res.json({ ok: true });
 });

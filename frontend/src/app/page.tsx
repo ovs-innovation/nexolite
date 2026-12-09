@@ -14,9 +14,11 @@ import {
   Users,
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
+import { CATEGORY_CARDS } from "@/data/nexoliteData";
 import { HeroSection } from "@/components/HeroSection";
 import { PartnerLogosSlider } from "@/components/PartnerLogosSlider";
 import { Reveal } from "@/components/Reveal";
+import { EnquiryAuthGate } from "@/components/EnquiryAuthGate";
 
 const TESTIMONIALS = [
   {
@@ -127,6 +129,7 @@ export default function HomePage() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -146,6 +149,7 @@ export default function HomePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError("");
     try {
       const created = await addEnquiry({
         name,
@@ -162,58 +166,53 @@ export default function HomePage() {
       setPhone("");
       setMessage("");
       setInquiryType("Inquiry");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Could not send your enquiry.",
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const primaryCategories = PRODUCT_FILTER_CATEGORIES;
   const displayCategories =
-    categories.length > 0 ? categories : primaryCategories;
+    categories.length > 0 ? categories : CATEGORY_CARDS;
 
   return (
       <div className="bg-white text-[#111317] overflow-x-clip">
       <HeroSection />
       <PartnerLogosSlider />
 
-      {/* Our Products — flip cards */}
-      <section id="products-section" className="py-10 sm:py-16 bg-[#F4F5F7]">
+      {/* Our Products — 4x3 Studio Category Grid (Managed from Admin) */}
+      <section id="products-section" className="py-12 sm:py-16 bg-white border-b border-black/[0.06]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <Reveal>
-            <div className="nx-section-title !pb-5 sm:!pb-7">
+            <div className="nx-section-title !pb-6 sm:!pb-8">
               <h3>
                 Our <span>Products</span>
               </h3>
             </div>
           </Reveal>
 
-          <div className="flex flex-wrap justify-center -m-2.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {displayCategories.map((cat, idx) => {
-              const href = FILTERABLE.has(cat.name)
-                ? `/products?category=${encodeURIComponent(cat.name)}`
-                : "/products";
+              const href = `/products?category=${encodeURIComponent(cat.name)}`;
               return (
-                <Reveal
-                  key={cat.id}
-                  delayMs={idx * 40}
-                  className="w-full sm:w-1/2 lg:w-1/3 xl:w-1/4 p-2 sm:p-2.5"
-                >
-                  <Link href={href} className="nx-flip-card block group">
-                    <div className="nx-flip-inner shadow-sm">
-                      <div className="nx-flip-face">
-                        <img
-                          src={cat.image}
-                          alt={cat.name}
-                          className="absolute inset-0 h-full w-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-[#111317]/55 sm:bg-[#111317]/50 group-hover:bg-[#111317]/40 transition-colors" />
-                        <span className="relative z-10 px-4 text-center text-base sm:text-sm lg:text-base font-bold uppercase tracking-wide text-white drop-shadow-md">
-                          {cat.name}
-                        </span>
-                      </div>
-                      <div className="nx-flip-face nx-flip-back">
-                        View {cat.name}
-                      </div>
+                <Reveal key={cat.id} delayMs={idx * 35}>
+                  <Link
+                    href={href}
+                    className="group relative block aspect-[16/10] w-full overflow-hidden rounded-lg border border-black/[0.08] bg-[#8E95A4] shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
+                  >
+                    <img
+                      src={cat.image}
+                      alt={cat.name}
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-[#1B2230]/35 group-hover:bg-[#1B2230]/20 transition-colors" />
+                    <div className="absolute inset-0 flex items-center justify-center p-3 text-center">
+                      <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.06em] text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+                        {cat.name}
+                      </span>
                     </div>
                   </Link>
                 </Reveal>
@@ -429,6 +428,10 @@ export default function HomePage() {
                       {brand.address}
                     </p>
                     <p className="mt-3 text-sm text-[#4E535E]">
+                      <strong className="text-[#111317]">
+                        {brand.contactPerson || "Rajeev Kumar"}
+                      </strong>
+                      <br />
                       WhatsApp: {brand.whatsapp}
                     </p>
                   </div>
@@ -456,7 +459,13 @@ export default function HomePage() {
                     </button>
                   </div>
                 ) : (
+                  <EnquiryAuthGate>
                   <form onSubmit={handleSubmit} className="space-y-4">
+                    {submitError ? (
+                      <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {submitError}
+                      </p>
+                    ) : null}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <input
                         type="text"
@@ -510,6 +519,7 @@ export default function HomePage() {
                       <span>{submitting ? "Sending..." : "Submit Form"}</span>
                     </button>
                   </form>
+                  </EnquiryAuthGate>
                 )}
               </div>
             </Reveal>
@@ -519,37 +529,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-const PRODUCT_FILTER_CATEGORIES = [
-  {
-    id: "engine-propulsion",
-    name: "Engine & Propulsion Parts",
-    description: "",
-    image: "/images/cat-hero-engine.jpg",
-  },
-  {
-    id: "landing-gear-hydraulics",
-    name: "Landing Gear & Hydraulics",
-    description: "",
-    image: "/images/cat-card-brakes.jpg",
-  },
-  {
-    id: "airframe-fasteners",
-    name: "Airframe & Fasteners",
-    description: "",
-    image: "/images/prod-titanium-fasteners.jpg",
-  },
-  {
-    id: "avionics-rotables",
-    name: "Avionics & Rotables",
-    description: "",
-    image: "/images/cat-card-avionics.jpg",
-  },
-];
-
-const FILTERABLE = new Set([
-  "Engine & Propulsion Parts",
-  "Landing Gear & Hydraulics",
-  "Airframe & Fasteners",
-  "Avionics & Rotables",
-]);

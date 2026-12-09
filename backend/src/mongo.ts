@@ -3,12 +3,17 @@ import mongoose, { Schema } from "mongoose";
 import {
   BlogPost,
   BrandSettings,
+  CareerPageSettings,
   CategoryInfo,
   DEFAULT_BLOGS,
+  DEFAULT_CAREER_PAGE,
+  DEFAULT_CAREERS,
   Enquiry,
   HeroSlide,
+  JobOpening,
   Product,
   readDb,
+  UserAccount,
 } from "./db.js";
 
 const ProductSchema = new Schema<Product>(
@@ -38,6 +43,10 @@ const ProductSchema = new Schema<Product>(
       default: [],
     },
     applications: { type: [String], default: [] },
+    technicalDocuments: {
+      type: [{ name: String, url: String }],
+      default: [],
+    },
   },
   { timestamps: true }
 );
@@ -80,6 +89,7 @@ interface SiteConfigDoc {
   brand: BrandSettings;
   brands: string[];
   heroSlides: HeroSlide[];
+  careerPage?: CareerPageSettings;
 }
 
 const SiteConfigSchema = new Schema<SiteConfigDoc>(
@@ -88,6 +98,7 @@ const SiteConfigSchema = new Schema<SiteConfigDoc>(
     brand: { type: Schema.Types.Mixed, required: true },
     brands: { type: [String], default: ["NEXOLITE", "TRUOMEGA"] },
     heroSlides: { type: Schema.Types.Mixed, default: [] },
+    careerPage: { type: Schema.Types.Mixed, default: DEFAULT_CAREER_PAGE },
   },
   { timestamps: true }
 );
@@ -109,6 +120,36 @@ const BlogPostSchema = new Schema<BlogPost>(
   { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
 );
 
+const CareerSchema = new Schema<JobOpening>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    title: { type: String, required: true },
+    department: { type: String, default: "Sales & Procurement" },
+    location: { type: String, default: "New Delhi / Sonipat" },
+    type: { type: String, default: "Full-Time" },
+    experience: { type: String, default: "2+ Years" },
+    summary: { type: String, required: true },
+    requirements: { type: [String], default: [] },
+    published: { type: Boolean, default: true },
+    createdAt: { type: String, required: true },
+  },
+  { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
+);
+
+const UserSchema = new Schema<UserAccount>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    name: { type: String, required: true },
+    company: { type: String, default: "" },
+    email: { type: String, required: true, unique: true, index: true },
+    phone: { type: String, default: "" },
+    passwordHash: { type: String, required: true },
+    role: { type: String, enum: ["user"], default: "user" },
+    createdAt: { type: String, required: true },
+  },
+  { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
+);
+
 export const ProductModel =
   mongoose.models.Product || mongoose.model<Product>("Product", ProductSchema);
 export const CategoryModel =
@@ -118,6 +159,11 @@ export const EnquiryModel =
   mongoose.models.Enquiry || mongoose.model<Enquiry>("Enquiry", EnquirySchema);
 export const BlogModel =
   mongoose.models.BlogPost || mongoose.model<BlogPost>("BlogPost", BlogPostSchema);
+export const CareerModel =
+  mongoose.models.JobOpening || mongoose.model<JobOpening>("JobOpening", CareerSchema);
+export const UserModel =
+  mongoose.models.UserAccount ||
+  mongoose.model<UserAccount>("UserAccount", UserSchema);
 export const SiteConfigModel =
   mongoose.models.SiteConfig ||
   mongoose.model<SiteConfigDoc>("SiteConfig", SiteConfigSchema);
@@ -189,6 +235,13 @@ export async function connectMongo(): Promise<boolean> {
       console.log(`Seeded ${seedBlogs.length} blog posts into MongoDB`);
     }
 
+    const careerCount = await CareerModel.countDocuments();
+    const seedCareers = seed.careers?.length ? seed.careers : DEFAULT_CAREERS;
+    if (careerCount === 0 && seedCareers.length > 0) {
+      await CareerModel.insertMany(seedCareers);
+      console.log(`Seeded ${seedCareers.length} career postings into MongoDB`);
+    }
+
     const existingCfg = await SiteConfigModel.findOne({ key: "default" });
     if (!existingCfg) {
       await SiteConfigModel.create({
@@ -196,12 +249,24 @@ export async function connectMongo(): Promise<boolean> {
         brand: seed.brand,
         brands: seed.brands,
         heroSlides: seed.heroSlides,
+        careerPage: seed.careerPage || DEFAULT_CAREER_PAGE,
       });
       console.log("Seeded site config into MongoDB");
-    } else if (!existingCfg.heroSlides || existingCfg.heroSlides.length === 0) {
-      existingCfg.heroSlides = seed.heroSlides;
-      await existingCfg.save();
-      console.log("Seeded heroSlides into existing MongoDB site config");
+    } else {
+      let modified = false;
+      if (!existingCfg.heroSlides || existingCfg.heroSlides.length === 0) {
+        existingCfg.heroSlides = seed.heroSlides;
+        modified = true;
+      }
+      if (!existingCfg.careerPage) {
+        existingCfg.careerPage = seed.careerPage || DEFAULT_CAREER_PAGE;
+        existingCfg.markModified("careerPage");
+        modified = true;
+      }
+      if (modified) {
+        await existingCfg.save();
+        console.log("Updated existing MongoDB site config defaults");
+      }
     }
 
     return true;

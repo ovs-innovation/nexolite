@@ -31,16 +31,31 @@ function ProductsContent() {
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter((product) => {
-      const matchesCategory =
-        selectedCategory === "All" || product.category === selectedCategory;
-      const matchesQuery =
-        !q ||
+    const catLower = selectedCategory.toLowerCase();
+    const stem = catLower.replace(/s$/, "");
+
+    const byQuery = products.filter((product) => {
+      if (!q) return true;
+      return (
         product.name.toLowerCase().includes(q) ||
         product.sku.toLowerCase().includes(q) ||
-        product.category.toLowerCase().includes(q);
-      return matchesCategory && matchesQuery;
+        product.category.toLowerCase().includes(q)
+      );
     });
+
+    if (selectedCategory === "All") return byQuery;
+
+    const exact = byQuery.filter(
+      (product) => product.category.toLowerCase() === catLower
+    );
+    if (exact.length > 0) return exact;
+
+    return byQuery.filter(
+      (product) =>
+        product.name.toLowerCase().includes(stem) ||
+        product.shortDescription.toLowerCase().includes(stem) ||
+        product.category.toLowerCase().includes(stem)
+    );
   }, [products, selectedCategory, query]);
 
   return (

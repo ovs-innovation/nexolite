@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ClipboardList,
+  LogOut,
   Mail,
   Menu,
   Phone,
   Search,
+  User,
   X,
 } from "lucide-react";
 import { NexoliteLogo } from "./NexoliteLogo";
@@ -19,13 +21,15 @@ const NAV_LINKS = [
   { href: "/about", label: "About Us" },
   { href: "/products", label: "Products" },
   { href: "/blogs", label: "Blogs" },
+  { href: "/careers", label: "Careers" },
   { href: "/contact", label: "Contact Us" },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { products, brand, quoteCount, setQuoteDrawerOpen } = useBrand();
+  const { products, brand, user, logoutUser, quoteCount, setQuoteDrawerOpen } =
+    useBrand();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -106,12 +110,51 @@ export function Navbar() {
               <span>{brand.contactPhone}</span>
             </a>
           </div>
-          <Link
-            href="/contact"
-            className="font-semibold text-white hover:text-[#EA580C] transition-colors shrink-0"
-          >
-            Request Quote
-          </Link>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link
+              href="/contact"
+              className="font-semibold text-white hover:text-[#EA580C] transition-colors"
+            >
+              Request Quote
+            </Link>
+            <span className="h-3.5 w-px bg-white/20" />
+            {user ? (
+              <div className="inline-flex items-center gap-3">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-[#EA580C] transition-colors"
+                >
+                  <User className="h-3.5 w-3.5 text-[#EA580C]" />
+                  <span>{user.name.split(" ")[0]}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={logoutUser}
+                  className="inline-flex items-center gap-1 text-white/75 hover:text-[#EA580C] transition-colors cursor-pointer"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2.5">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-[#EA580C] transition-colors"
+                >
+                  <User className="h-3.5 w-3.5 text-[#EA580C]" />
+                  <span>Login</span>
+                </Link>
+                <span className="text-white/30">/</span>
+                <Link
+                  href="/register"
+                  className="font-semibold text-white/85 hover:text-[#EA580C] transition-colors"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -238,6 +281,18 @@ export function Navbar() {
                 )}
               </button>
 
+              {/* Account / Login — desktop/tablet */}
+              <Link
+                href="/login"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-black/[0.08] bg-white hover:border-[#EA580C] px-2.5 py-2 text-xs font-semibold text-[#111317] transition-colors"
+                aria-label={user ? `Account (${user.name})` : "Buyer Login"}
+              >
+                <User className="h-4 w-4 text-[#EA580C]" />
+                <span className="hidden lg:inline">
+                  {user ? user.name.split(" ")[0] : "Login"}
+                </span>
+              </Link>
+
               {/* Phone: search icon (Divyanshi style) */}
               <button
                 type="button"
@@ -327,6 +382,44 @@ export function Navbar() {
           >
             Quote Basket{quoteCount > 0 ? ` (${quoteCount})` : ""}
           </button>
+          {user ? (
+            <>
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="block rounded-lg px-3.5 py-3 text-[15px] font-semibold text-[#EA580C] bg-[#FFF6EC]"
+              >
+                Account: {user.name}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  logoutUser();
+                  setMobileOpen(false);
+                }}
+                className="w-full text-left rounded-lg px-3.5 py-3 text-[15px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="text-center rounded-lg border border-black/[0.1] px-3.5 py-2.5 text-sm font-semibold text-[#111317] hover:bg-[#F4F5F7]"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setMobileOpen(false)}
+                className="text-center rounded-lg bg-[#EA580C] px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-[#C2410C]"
+              >
+                Register
+              </Link>
+            </div>
+          )}
           <a
             href={`tel:${brand.contactPhone}`}
             className="block rounded-lg px-3.5 py-3 text-[15px] font-semibold text-[#111317] hover:bg-[#F4F5F7]"

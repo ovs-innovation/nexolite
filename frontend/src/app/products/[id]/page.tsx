@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Download,
   FileCheck2,
   Minus,
   Package,
@@ -15,6 +16,7 @@ import {
   Send,
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
+import { EnquiryAuthGate } from "@/components/EnquiryAuthGate";
 import { ProductCard } from "@/components/ProductCard";
 
 export default function ProductDetailsPage() {
@@ -29,6 +31,7 @@ export default function ProductDetailsPage() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [enquiryError, setEnquiryError] = useState("");
 
   if (!product) {
     return (
@@ -58,22 +61,29 @@ export default function ProductDetailsPage() {
 
   const handleEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const created = await addEnquiry({
-      name,
-      company,
-      email,
-      phone,
-      productId: product.id,
-      productName: `${product.sku} — ${product.name}`,
-      quantity: `${qty} (${product.moq})`,
-      message,
-    });
-    setSubmittedId(created.id);
-    setName("");
-    setCompany("");
-    setEmail("");
-    setPhone("");
-    setMessage("");
+    setEnquiryError("");
+    try {
+      const created = await addEnquiry({
+        name,
+        company,
+        email,
+        phone,
+        productId: product.id,
+        productName: `${product.sku} — ${product.name}`,
+        quantity: `${qty} (${product.moq})`,
+        message,
+      });
+      setSubmittedId(created.id);
+      setName("");
+      setCompany("");
+      setEmail("");
+      setPhone("");
+      setMessage("");
+    } catch (err) {
+      setEnquiryError(
+        err instanceof Error ? err.message : "Could not send your enquiry.",
+      );
+    }
   };
 
   return (
@@ -225,6 +235,31 @@ export default function ProductDetailsPage() {
                 ))}
               </ul>
             </div>
+
+            {product.technicalDocuments?.length ? (
+              <div className="rounded-xl border border-gray-200 bg-white p-6 sm:p-7">
+                <div className="flex items-center gap-2 mb-4">
+                  <FileCheck2 className="h-5 w-5 text-[#EA580C]" />
+                  <h2 className="text-base font-bold text-gray-900">
+                    Technical Documents
+                  </h2>
+                </div>
+                <div className="space-y-2.5">
+                  {product.technicalDocuments.map((document, idx) => (
+                    <a
+                      key={`${document.url}-${idx}`}
+                      href={document.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-[#FAFAFA] px-4 py-3 text-sm font-medium text-gray-900 hover:border-[#EA580C] hover:text-[#EA580C]"
+                    >
+                      <span className="truncate">{document.name}</span>
+                      <Download className="h-4 w-4 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {/* Right: Sticky E-Commerce Add-to-Quote + Direct Instant RFQ Box */}
@@ -320,10 +355,16 @@ export default function ProductDetailsPage() {
                   </button>
                 </div>
               ) : (
+                <EnquiryAuthGate>
                 <form
                   onSubmit={handleEnquirySubmit}
                   className="mt-4 space-y-3"
                 >
+                  {enquiryError ? (
+                    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {enquiryError}
+                    </p>
+                  ) : null}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       type="text"
@@ -374,6 +415,7 @@ export default function ProductDetailsPage() {
                     <span>Send Part Enquiry</span>
                   </button>
                 </form>
+                </EnquiryAuthGate>
               )}
             </div>
           </div>

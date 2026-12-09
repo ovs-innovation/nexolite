@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import {
   BookOpen,
   Box,
+  Briefcase,
+  Building2,
   Download,
   Edit3,
   Eye,
@@ -13,12 +15,15 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  MapPin,
   Menu,
   MessageCircle,
   Phone,
   Plus,
+  Search,
   Settings,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -26,12 +31,15 @@ import {
   apiFetch,
   BlogPost,
   BrandSettings,
+  CareerPageSettings,
   CategoryInfo,
   clearToken,
   Enquiry,
   getToken,
   HeroSlide,
+  JobOpening,
   Product,
+  RegisteredUser,
   setToken,
 } from "./api";
 
@@ -41,7 +49,9 @@ type AdminTab =
   | "products"
   | "categories"
   | "blogs"
+  | "careers"
   | "enquiries"
+  | "users"
   | "website";
 
 type ProductIndustry = Product["industry"];
@@ -164,6 +174,9 @@ export default function App() {
   const [categories, setCategories] = useState<CategoryInfo[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [users, setUsers] = useState<RegisteredUser[]>([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [selectedUser, setSelectedUser] = useState<RegisteredUser | null>(null);
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(
     null,
   );
@@ -182,6 +195,23 @@ export default function App() {
   const [bImage, setBImage] = useState("/images/hero-aviation.jpg");
   const [bPublished, setBPublished] = useState(true);
   const [bUploading, setBUploading] = useState(false);
+
+  // Careers state
+  const [careers, setCareers] = useState<JobOpening[]>([]);
+  const [careerPage, setCareerPage] = useState<CareerPageSettings | null>(null);
+  const [careerPageUploading, setCareerPageUploading] = useState(false);
+  const [careerPageSavedNotice, setCareerPageSavedNotice] = useState("");
+  const [showCareerForm, setShowCareerForm] = useState(false);
+  const [editingCareer, setEditingCareer] = useState<JobOpening | null>(null);
+  const [cTitle, setCTitle] = useState("");
+  const [cDepartment, setCDepartment] = useState("Sales & Procurement");
+  const [cLocation, setCLocation] = useState("New Delhi / Sonipat");
+  const [cType, setCType] = useState("Full-Time");
+  const [cExperience, setCExperience] = useState("2–5 Years");
+  const [cSummary, setCSummary] = useState("");
+  const [cRequirementsText, setCRequirementsText] = useState("");
+  const [cPublished, setCPublished] = useState(true);
+  const [careerFormError, setCareerFormError] = useState("");
   const [loadingData, setLoadingData] = useState(false);
 
   // Product Form state
@@ -203,6 +233,10 @@ export default function App() {
   ]);
   const [pSpecsText, setPSpecsText] = useState("");
   const [pApplicationsText, setPApplicationsText] = useState("");
+  const [pTechnicalDocuments, setPTechnicalDocuments] = useState<
+    { name: string; url: string }[]
+  >([]);
+  const [pDocumentUploading, setPDocumentUploading] = useState(false);
   const [pInStock, setPInStock] = useState(true);
   const [pFeatured, setPFeatured] = useState(true);
   const [pPublished, setPPublished] = useState(true);
@@ -211,8 +245,15 @@ export default function App() {
   const [websiteFormError, setWebsiteFormError] = useState("");
 
   // Category & Brand forms
+  const [editingCategory, setEditingCategory] = useState<CategoryInfo | null>(
+    null,
+  );
   const [newCatName, setNewCatName] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
+  const [newCatImage, setNewCatImage] = useState(
+    "/images/prod-cat-adhesives.jpg",
+  );
+  const [catUploading, setCatUploading] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
 
   const goToTab = (tab: AdminTab) => {
@@ -227,16 +268,29 @@ export default function App() {
   const loadAll = async () => {
     setLoadingData(true);
     try {
-      const [prods, cats, brs, enqs, brandRes, slidesRes, blogsRes] =
-        await Promise.all([
-          apiFetch<Product[]>("/api/admin/products"),
-          apiFetch<CategoryInfo[]>("/api/categories"),
-          apiFetch<string[]>("/api/admin/brands"),
-          apiFetch<Enquiry[]>("/api/admin/enquiries"),
-          apiFetch<BrandSettings>("/api/brand"),
-          apiFetch<HeroSlide[]>("/api/admin/hero-slides"),
-          apiFetch<BlogPost[]>("/api/admin/blogs"),
-        ]);
+      const [
+        prods,
+        cats,
+        brs,
+        enqs,
+        brandRes,
+        slidesRes,
+        blogsRes,
+        careersRes,
+        careerPageRes,
+        usersRes,
+      ] = await Promise.all([
+        apiFetch<Product[]>("/api/admin/products"),
+        apiFetch<CategoryInfo[]>("/api/categories"),
+        apiFetch<string[]>("/api/admin/brands"),
+        apiFetch<Enquiry[]>("/api/admin/enquiries"),
+        apiFetch<BrandSettings>("/api/brand"),
+        apiFetch<HeroSlide[]>("/api/admin/hero-slides"),
+        apiFetch<BlogPost[]>("/api/admin/blogs"),
+        apiFetch<JobOpening[]>("/api/admin/careers"),
+        apiFetch<CareerPageSettings>("/api/admin/career-page"),
+        apiFetch<RegisteredUser[]>("/api/admin/users"),
+      ]);
       setProducts(prods);
       setCategories(cats);
       setBrands(brs);
@@ -244,6 +298,9 @@ export default function App() {
       setBrandSettings(brandRes);
       setHeroSlides(slidesRes);
       setBlogs(blogsRes);
+      setCareers(careersRes);
+      setCareerPage(careerPageRes);
+      setUsers(usersRes);
     } catch {
       setAuthToken(null);
     } finally {
@@ -310,6 +367,7 @@ export default function App() {
     setPImages(["/images/company-intro.jpg"]);
     setPSpecsText("");
     setPApplicationsText("");
+    setPTechnicalDocuments([]);
     setPInStock(true);
     setPFeatured(false);
     setPPublished(true);
@@ -332,6 +390,7 @@ export default function App() {
     setPImages(p.images?.length ? p.images : [p.image]);
     setPSpecsText(p.specs.map((s) => `${s.label}: ${s.value}`).join("\n"));
     setPApplicationsText((p.applications || []).join("\n"));
+    setPTechnicalDocuments(p.technicalDocuments || []);
     setPInStock(p.inStock !== false);
     setPFeatured(p.featured);
     setPPublished(p.published);
@@ -370,6 +429,52 @@ export default function App() {
       };
       reader.readAsDataURL(file);
     });
+  };
+
+  const handleTechnicalDocumentUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    setPDocumentUploading(true);
+    let remaining = files.length;
+
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = typeof reader.result === "string" ? reader.result : "";
+        if (dataUrl) {
+          try {
+            const res = await apiFetch<{ url: string }>(
+              "/api/admin/uploads/technical-document",
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  document: dataUrl,
+                  fileName: file.name,
+                  mimeType: file.type,
+                }),
+              },
+            );
+            setPTechnicalDocuments((prev) => [
+              ...prev,
+              { name: file.name, url: res.url },
+            ]);
+          } catch (err) {
+            setProductFormError(
+              err instanceof Error
+                ? err.message
+                : `Could not upload ${file.name}.`,
+            );
+          }
+        }
+        remaining -= 1;
+        if (remaining <= 0) setPDocumentUploading(false);
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -456,6 +561,7 @@ export default function App() {
       featured: pFeatured,
       specs,
       applications,
+      technicalDocuments: pTechnicalDocuments,
     };
 
     try {
@@ -520,6 +626,26 @@ export default function App() {
     a.download = "nexolite-enquiries.csv";
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportUsersCsv = async () => {
+    const res = await fetch(`${API_URL}/api/admin/users/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nexolite-users.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    if (!window.confirm("Delete this registered user account?")) return;
+    await apiFetch(`/api/admin/users/${id}`, { method: "DELETE" });
+    if (selectedUser?.id === id) setSelectedUser(null);
+    await loadAll();
   };
 
   const handleSaveHeroSlides = async (e: React.FormEvent) => {
@@ -664,6 +790,160 @@ export default function App() {
     await loadAll();
   };
 
+  const openNewCareer = () => {
+    setEditingCareer(null);
+    setCTitle("");
+    setCDepartment("Sales & Procurement");
+    setCLocation("New Delhi / Sonipat");
+    setCType("Full-Time");
+    setCExperience("2–5 Years");
+    setCSummary("");
+    setCRequirementsText("");
+    setCPublished(true);
+    setCareerFormError("");
+    setShowCareerForm(true);
+  };
+
+  const openEditCareer = (job: JobOpening) => {
+    setEditingCareer(job);
+    setCTitle(job.title);
+    setCDepartment(job.department);
+    setCLocation(job.location);
+    setCType(job.type);
+    setCExperience(job.experience);
+    setCSummary(job.summary);
+    setCRequirementsText((job.requirements || []).join("\n"));
+    setCPublished(job.published !== false);
+    setCareerFormError("");
+    setShowCareerForm(true);
+  };
+
+  const handleSaveCareer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCareerFormError("");
+    const title = cTitle.trim();
+    const summary = cSummary.trim();
+    if (!title) {
+      setCareerFormError("Role title is required.");
+      return;
+    }
+    if (!summary) {
+      setCareerFormError("Role summary is required.");
+      return;
+    }
+    const payload = {
+      title,
+      department: cDepartment.trim() || "Sales & Procurement",
+      location: cLocation.trim() || "New Delhi / Sonipat",
+      type: cType.trim() || "Full-Time",
+      experience: cExperience.trim() || "2+ Years",
+      summary,
+      requirements: cRequirementsText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+      published: cPublished,
+    };
+
+    if (editingCareer) {
+      await apiFetch(`/api/admin/careers/${editingCareer.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    } else {
+      await apiFetch("/api/admin/careers", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    }
+    setShowCareerForm(false);
+    await loadAll();
+  };
+
+  const handleDeleteCareer = async (id: string) => {
+    if (!window.confirm("Delete this career posting?")) return;
+    await apiFetch(`/api/admin/careers/${id}`, { method: "DELETE" });
+    await loadAll();
+  };
+
+  const handleToggleCareerPublish = async (job: JobOpening) => {
+    await apiFetch(`/api/admin/careers/${job.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ published: !job.published }),
+    });
+    await loadAll();
+  };
+
+  const handleCareerPageImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCareerPageUploading(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) {
+        setCareerPageUploading(false);
+        return;
+      }
+      try {
+        const res = await apiFetch<{ url: string }>(
+          "/api/admin/uploads/product-image",
+          {
+            method: "POST",
+            body: JSON.stringify({ image: dataUrl }),
+          },
+        );
+        setCareerPage((prev) => (prev ? { ...prev, heroImage: res.url } : prev));
+      } catch {
+        setCareerPage((prev) => (prev ? { ...prev, heroImage: dataUrl } : prev));
+      } finally {
+        setCareerPageUploading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveCareerPage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!careerPage) return;
+    await apiFetch("/api/admin/career-page", {
+      method: "PUT",
+      body: JSON.stringify(careerPage),
+    });
+    setCareerPageSavedNotice("Careers page header saved");
+    setTimeout(() => setCareerPageSavedNotice(""), 2500);
+    await loadAll();
+  };
+
+  const handleCategoryImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCatUploading(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) {
+        setCatUploading(false);
+        return;
+      }
+      try {
+        const res = await apiFetch<{ url: string }>(
+          "/api/admin/uploads/product-image",
+          {
+            method: "POST",
+            body: JSON.stringify({ image: dataUrl }),
+          },
+        );
+        setNewCatImage(res.url);
+      } catch {
+        setNewCatImage(dataUrl);
+      } finally {
+        setCatUploading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSaveBrandSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandSettings) return;
@@ -704,6 +984,7 @@ export default function App() {
     const cleaned = {
       ...brandSettings,
       companyName,
+      contactPerson: (brandSettings.contactPerson || "").trim(),
       tagline: brandSettings.tagline.trim(),
       contactEmail: email,
       contactPhone: phone,
@@ -856,17 +1137,24 @@ export default function App() {
     { id: "products", label: "Products", icon: Box },
     { id: "categories", label: "Categories", icon: FolderTree },
     { id: "blogs", label: "Blogs", icon: BookOpen },
+    { id: "careers", label: "Careers", icon: Briefcase },
     {
       id: "enquiries",
       label: "Enquiries",
       icon: Inbox,
       badge: newEnquiries || undefined,
     },
+    {
+      id: "users",
+      label: "Users",
+      icon: Users,
+      badge: users.length || undefined,
+    },
     { id: "website", label: "Website", icon: Settings },
   ];
 
   const sidebar = (
-    <aside className="w-full md:w-64 bg-[#111317] text-white flex flex-col justify-between shrink-0 md:min-h-screen">
+    <aside className="w-full md:fixed md:inset-y-0 md:left-0 md:h-screen md:min-h-0 md:w-64 overflow-y-auto bg-[#111317] text-white flex flex-col justify-between shrink-0">
       <div>
         <div className="p-5 border-b border-white/10">
           <AdminLogo
@@ -929,7 +1217,9 @@ export default function App() {
         </button>
       </div>
 
-      <div className={`${mobileNavOpen ? "block" : "hidden"} md:block`}>
+      <div
+        className={`${mobileNavOpen ? "block" : "hidden"} md:block md:w-64 md:shrink-0`}
+      >
         {sidebar}
       </div>
 
@@ -1407,6 +1697,53 @@ export default function App() {
                 </div>
 
                 <div className="space-y-3">
+                  <label className="admin-label">
+                    Technical documents ({pTechnicalDocuments.length})
+                  </label>
+                  {pTechnicalDocuments.length > 0 ? (
+                    <div className="space-y-2">
+                      {pTechnicalDocuments.map((document, idx) => (
+                        <div
+                          key={`${document.url}-${idx}`}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-[#F4F5F7] px-3 py-2"
+                        >
+                          <a
+                            href={document.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="truncate text-xs font-medium text-[#111317] hover:text-[#EA580C]"
+                          >
+                            {document.name}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPTechnicalDocuments((prev) =>
+                                prev.filter((_, i) => i !== idx),
+                              )
+                            }
+                            className="shrink-0 text-xs font-semibold text-[#C2410C] hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-black/[0.15] px-4 py-2 text-xs font-medium text-[#4E535E] hover:border-[#EA580C] hover:text-[#EA580C]">
+                    <Plus className="h-4 w-4" />
+                    {pDocumentUploading ? "Uploading..." : "Upload document"}
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf"
+                      onChange={handleTechnicalDocumentUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-3">
                   <label className="admin-label">Images ({pImages.length})</label>
                   <div className="flex flex-wrap gap-3">
                     {pImages.map((imgSrc, idx) => (
@@ -1521,6 +1858,7 @@ export default function App() {
                         <th className="px-4 py-3">SKU</th>
                         <th className="px-4 py-3">Product</th>
                         <th className="px-4 py-3">Category</th>
+                        <th className="px-4 py-3">Technical Documents</th>
                         <th className="px-4 py-3">Stock</th>
                         <th className="px-4 py-3">Website</th>
                         <th className="px-4 py-3 text-right">Actions</th>
@@ -1544,6 +1882,18 @@ export default function App() {
                           </td>
                           <td className="px-4 py-3.5 text-xs text-[#4E535E]">
                             {p.category}
+                          </td>
+                          <td className="px-4 py-3.5 text-xs text-[#4E535E]">
+                            {p.technicalDocuments?.length ? (
+                              <span className="inline-flex rounded-lg bg-[#FFF6EC] px-2.5 py-1 font-semibold text-[#C2410C]">
+                                {p.technicalDocuments.length}{" "}
+                                {p.technicalDocuments.length === 1
+                                  ? "document"
+                                  : "documents"}
+                              </span>
+                            ) : (
+                              <span className="text-[#9CA3AF]">None</span>
+                            )}
                           </td>
                           <td className="px-4 py-3.5">
                             <button
@@ -1600,8 +1950,11 @@ export default function App() {
         )}
 
         {activeTab === "categories" && (
-          <div className="space-y-6 max-w-3xl">
-            <PageHeader title="Categories" />
+          <div className="space-y-6 max-w-4xl">
+            <PageHeader
+              title="Categories & Our Products Cards"
+              description="Manage the category cards displayed in the Homepage 'Our Products' grid and catalog filters."
+            />
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -1612,6 +1965,7 @@ export default function App() {
                   return;
                 }
                 if (
+                  !editingCategory &&
                   categories.some(
                     (c) => c.name.toLowerCase() === name.toLowerCase(),
                   )
@@ -1620,53 +1974,126 @@ export default function App() {
                   return;
                 }
                 try {
-                  await apiFetch("/api/admin/categories", {
-                    method: "POST",
-                    body: JSON.stringify({
-                      name,
-                      description: newCatDesc.trim(),
-                    }),
-                  });
+                  if (editingCategory) {
+                    await apiFetch(
+                      `/api/admin/categories/${editingCategory.id}`,
+                      {
+                        method: "PUT",
+                        body: JSON.stringify({
+                          name,
+                          description: newCatDesc.trim(),
+                          image: newCatImage,
+                        }),
+                      },
+                    );
+                  } else {
+                    await apiFetch("/api/admin/categories", {
+                      method: "POST",
+                      body: JSON.stringify({
+                        name,
+                        description: newCatDesc.trim(),
+                        image: newCatImage,
+                      }),
+                    });
+                  }
+                  setEditingCategory(null);
                   setNewCatName("");
                   setNewCatDesc("");
+                  setNewCatImage("/images/prod-cat-adhesives.jpg");
                   await loadAll();
                 } catch (err) {
                   setCategoryFormError(
                     err instanceof Error
                       ? err.message
-                      : "Could not add category.",
+                      : "Could not save category.",
                   );
                 }
               }}
               noValidate
               className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-4"
             >
+              <h2 className="text-base font-semibold text-[#111317]">
+                {editingCategory
+                  ? `Edit "${editingCategory.name}"`
+                  : "Add new category"}
+              </h2>
               {categoryFormError ? (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600">
                   {categoryFormError}
                 </div>
               ) : null}
-              <div>
-                <label className="admin-label">Name *</label>
-                <input
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                  placeholder="Category name"
-                  className="admin-input"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="admin-label">Name *</label>
+                  <input
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    placeholder="e.g. Adhesives"
+                    className="admin-input"
+                  />
+                </div>
+                <div>
+                  <label className="admin-label">Description</label>
+                  <input
+                    value={newCatDesc}
+                    onChange={(e) => setNewCatDesc(e.target.value)}
+                    placeholder="Short description"
+                    className="admin-input"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="admin-label">Description</label>
-                <input
-                  value={newCatDesc}
-                  onChange={(e) => setNewCatDesc(e.target.value)}
-                  placeholder="Description"
-                  className="admin-input"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                <div className="sm:col-span-4">
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.08] bg-[#8E95A4]">
+                    <img
+                      src={newCatImage}
+                      alt="Category preview"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-8 space-y-2">
+                  <label className="admin-label">Card Image</label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 rounded-lg border border-black/[0.1] bg-[#F4F5F7] px-3.5 py-2 text-xs font-semibold text-[#111317] hover:bg-[#E7EAF0] cursor-pointer">
+                      {catUploading ? "Uploading..." : "Upload Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCategoryImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      value={newCatImage}
+                      onChange={(e) => setNewCatImage(e.target.value)}
+                      placeholder="/images/prod-cat-adhesives.jpg"
+                      className="admin-input flex-1"
+                    />
+                  </div>
+                </div>
               </div>
-              <button type="submit" className="admin-btn-primary">
-                Add category
-              </button>
+
+              <div className="flex items-center gap-3">
+                <button type="submit" className="admin-btn-primary">
+                  {editingCategory ? "Update category" : "Add category"}
+                </button>
+                {editingCategory ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCategory(null);
+                      setNewCatName("");
+                      setNewCatDesc("");
+                      setNewCatImage("/images/prod-cat-adhesives.jpg");
+                    }}
+                    className="rounded-xl border border-black/[0.1] px-4 py-2 text-xs font-semibold text-[#111317]"
+                  >
+                    Cancel
+                  </button>
+                ) : null}
+              </div>
             </form>
 
             {categories.length === 0 ? (
@@ -1678,33 +2105,58 @@ export default function App() {
                     key={c.id}
                     className="p-4 flex items-center justify-between gap-4"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-[#111317]">
-                        {c.name}
-                      </p>
-                      <p className="text-xs text-[#7C828E]">
-                        {c.description || "No description"}
-                      </p>
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <img
+                        src={c.image || "/images/prod-cat-adhesives.jpg"}
+                        alt={c.name}
+                        className="h-12 w-18 rounded-lg object-cover border border-black/[0.08] bg-[#8E95A4] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#111317] truncate">
+                          {c.name}
+                        </p>
+                        <p className="text-xs text-[#7C828E] truncate">
+                          {c.description || "No description"}
+                        </p>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (
-                          !window.confirm(
-                            `Delete category "${c.name}"?`,
-                          )
-                        ) {
-                          return;
-                        }
-                        await apiFetch(`/api/admin/categories/${c.id}`, {
-                          method: "DELETE",
-                        });
-                        await loadAll();
-                      }}
-                      className="text-xs font-medium text-[#C2410C] hover:underline"
-                    >
-                      Delete
-                    </button>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCategory(c);
+                          setNewCatName(c.name);
+                          setNewCatDesc(c.description || "");
+                          setNewCatImage(
+                            c.image || "/images/prod-cat-adhesives.jpg",
+                          );
+                          setCategoryFormError("");
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#111317] hover:underline"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (
+                            !window.confirm(
+                              `Delete category "${c.name}"?`,
+                            )
+                          ) {
+                            return;
+                          }
+                          await apiFetch(`/api/admin/categories/${c.id}`, {
+                            method: "DELETE",
+                          });
+                          await loadAll();
+                        }}
+                        className="text-xs font-medium text-[#C2410C] hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1921,6 +2373,349 @@ export default function App() {
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "careers" && (
+          <div className="space-y-8">
+            <PageHeader
+              title="Careers"
+              description="Manage the Careers page header banner and add, edit, publish, or delete open job postings."
+              action={
+                <button
+                  type="button"
+                  onClick={openNewCareer}
+                  className="admin-btn-primary inline-flex items-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add job posting
+                </button>
+              }
+            />
+
+            {showCareerForm && (
+              <form
+                onSubmit={handleSaveCareer}
+                className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-4 max-w-4xl"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold text-[#111317]">
+                    {editingCareer ? "Edit job posting" : "Create job posting"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowCareerForm(false)}
+                    className="rounded-lg p-1.5 text-[#7C828E] hover:bg-[#F4F5F7] hover:text-[#111317]"
+                    aria-label="Close job form"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {careerFormError ? (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                    {careerFormError}
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="admin-label">Role Title *</label>
+                    <input
+                      required
+                      value={cTitle}
+                      onChange={(e) => setCTitle(e.target.value)}
+                      placeholder="e.g. Aviation Procurement & RFQ Executive"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Department *</label>
+                    <input
+                      required
+                      list="career-departments"
+                      value={cDepartment}
+                      onChange={(e) => setCDepartment(e.target.value)}
+                      placeholder="e.g. Sales & Procurement"
+                      className="admin-input"
+                    />
+                    <datalist id="career-departments">
+                      <option value="Sales & Procurement" />
+                      <option value="Operations & Logistics" />
+                      <option value="Quality & Compliance" />
+                      <option value="Engineering & MRO" />
+                      <option value="Finance & Administration" />
+                    </datalist>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="admin-label">Location *</label>
+                    <input
+                      required
+                      value={cLocation}
+                      onChange={(e) => setCLocation(e.target.value)}
+                      placeholder="New Delhi / Sonipat"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Employment Type</label>
+                    <select
+                      value={cType}
+                      onChange={(e) => setCType(e.target.value)}
+                      className="admin-input"
+                    >
+                      <option value="Full-Time">Full-Time</option>
+                      <option value="Part-Time">Part-Time</option>
+                      <option value="Contract">Contract</option>
+                      <option value="Internship">Internship</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="admin-label">Experience</label>
+                    <input
+                      value={cExperience}
+                      onChange={(e) => setCExperience(e.target.value)}
+                      placeholder="2–5 Years"
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="admin-label">Role Summary *</label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={cSummary}
+                    onChange={(e) => setCSummary(e.target.value)}
+                    placeholder="Brief description of responsibilities and scope..."
+                    className="admin-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="admin-label">
+                    Key Requirements (one per line)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={cRequirementsText}
+                    onChange={(e) => setCRequirementsText(e.target.value)}
+                    placeholder={
+                      "Experience in aviation spares or industrial B2B procurement\nStrong familiarity with P/N cross-referencing\nClear written & verbal communication"
+                    }
+                    className="admin-input"
+                  />
+                </div>
+
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-[#111317]">
+                  <input
+                    type="checkbox"
+                    checked={cPublished}
+                    onChange={(e) => setCPublished(e.target.checked)}
+                  />
+                  Published on Careers page
+                </label>
+
+                <div className="flex gap-3 pt-2">
+                  <button type="submit" className="admin-btn-primary">
+                    {editingCareer ? "Update job posting" : "Publish job posting"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCareerForm(false)}
+                    className="rounded-xl border border-black/[0.1] px-4 py-2 text-xs font-semibold text-[#111317]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="space-y-3">
+              <h2 className="text-base font-semibold text-[#111317]">
+                Job Postings ({careers.length})
+              </h2>
+              {careers.length === 0 ? (
+                <EmptyState
+                  title="No job postings yet"
+                  description="Click Add job posting to publish your first open role."
+                />
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {careers.map((job) => (
+                    <div
+                      key={job.id}
+                      className="rounded-2xl border border-black/[0.08] bg-white p-5 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="rounded-full bg-[#FFF6EC] px-3 py-1 text-xs font-semibold text-[#EA580C]">
+                            {job.department}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs text-[#7C828E]">
+                            <MapPin className="h-3.5 w-3.5 text-[#EA580C]" />
+                            {job.location} &bull; {job.type} ({job.experience})
+                          </span>
+                        </div>
+                        <h3 className="text-base font-semibold text-[#111317]">
+                          {job.title}
+                        </h3>
+                        <p className="text-xs text-[#4E535E] line-clamp-2 leading-relaxed">
+                          {job.summary}
+                        </p>
+                        {job.requirements?.length ? (
+                          <p className="text-[11px] text-[#7C828E]">
+                            {job.requirements.length} requirement
+                            {job.requirements.length === 1 ? "" : "s"} listed
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCareerPublish(job)}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                            job.published
+                              ? "bg-[#111317] text-white"
+                              : "bg-[#F4F5F7] text-[#7C828E]"
+                          }`}
+                        >
+                          {job.published ? "Published" : "Draft"}
+                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => openEditCareer(job)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#111317] hover:underline"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCareer(job.id)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {careerPage && (
+              <form
+                onSubmit={handleSaveCareerPage}
+                className="rounded-2xl border border-black/[0.08] bg-white p-5 sm:p-6 space-y-4 max-w-4xl"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#111317]">
+                      Careers Page Header Content
+                    </h2>
+                    <p className="text-xs text-[#7C828E]">
+                      Customize the top hero banner copy and image shown on /careers.
+                    </p>
+                  </div>
+                  {careerPageSavedNotice ? (
+                    <span className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                      {careerPageSavedNotice}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="admin-label">Badge Label</label>
+                    <input
+                      value={careerPage.badge}
+                      onChange={(e) =>
+                        setCareerPage({ ...careerPage, badge: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Headline Prefix</label>
+                    <input
+                      value={careerPage.title}
+                      onChange={(e) =>
+                        setCareerPage({ ...careerPage, title: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Orange Highlight Phrase</label>
+                    <input
+                      value={careerPage.highlight}
+                      onChange={(e) =>
+                        setCareerPage({
+                          ...careerPage,
+                          highlight: e.target.value,
+                        })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="admin-label">Hero Subtitle</label>
+                  <textarea
+                    rows={3}
+                    value={careerPage.subtitle}
+                    onChange={(e) =>
+                      setCareerPage({ ...careerPage, subtitle: e.target.value })
+                    }
+                    className="admin-input"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-4">
+                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.08] bg-[#F4F5F7]">
+                      <img
+                        src={careerPage.heroImage}
+                        alt="Careers hero preview"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                  <div className="sm:col-span-8 space-y-2">
+                    <label className="inline-flex items-center gap-2 rounded-lg border border-black/[0.1] bg-[#F4F5F7] px-3.5 py-2 text-xs font-semibold text-[#111317] hover:bg-[#E7EAF0] cursor-pointer">
+                      {careerPageUploading
+                        ? "Uploading..."
+                        : "Upload Careers Hero Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCareerPageImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <p className="text-xs text-[#7C828E]">
+                      Shown alongside the Careers hero introduction on the public page.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-1">
+                  <button type="submit" className="admin-btn-primary">
+                    Save page header
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         )}
@@ -2165,6 +2960,306 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === "users" && (
+          <div className="space-y-6">
+            <PageHeader
+              title="Registered Users"
+              description="Inspect registered buyer accounts, organization details, and contact information."
+              action={
+                <button
+                  type="button"
+                  onClick={handleExportUsersCsv}
+                  className="inline-flex items-center gap-2 rounded-xl border border-black/[0.1] bg-white px-4 py-2 text-xs font-semibold text-[#111317] hover:bg-[#F4F5F7]"
+                >
+                  <Download className="h-4 w-4 text-[#EA580C]" />
+                  Export CSV
+                </button>
+              }
+            />
+
+            {(() => {
+              const q = userSearch.trim().toLowerCase();
+              const filteredUsers = users.filter((u) => {
+                if (!q) return true;
+                return (
+                  u.name.toLowerCase().includes(q) ||
+                  (u.company || "").toLowerCase().includes(q) ||
+                  u.email.toLowerCase().includes(q) ||
+                  (u.phone || "").toLowerCase().includes(q) ||
+                  u.id.toLowerCase().includes(q)
+                );
+              });
+              const withCompanyCount = users.filter(
+                (u) => (u.company || "").trim().length > 0,
+              ).length;
+              const currentMonth = new Date().toISOString().slice(0, 7);
+              const joinedThisMonth = users.filter((u) =>
+                (u.createdAt || "").startsWith(currentMonth),
+              ).length;
+
+              return (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                    <div className="rounded-2xl border border-black/[0.07] bg-white p-4">
+                      <p className="text-xs font-medium text-[#7C828E]">
+                        Total Registered Users
+                      </p>
+                      <p className="mt-1 text-2xl font-semibold text-[#111317]">
+                        {users.length}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-black/[0.07] bg-white p-4">
+                      <p className="text-xs font-medium text-[#7C828E]">
+                        With Organization
+                      </p>
+                      <p className="mt-1 text-2xl font-semibold text-[#111317]">
+                        {withCompanyCount}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-black/[0.07] bg-white p-4">
+                      <p className="text-xs font-medium text-[#7C828E]">
+                        Joined This Month
+                      </p>
+                      <p className="mt-1 text-2xl font-semibold text-[#EA580C]">
+                        {joinedThisMonth}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="relative max-w-md">
+                    <Search className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Search by name, company, email, phone, or ID..."
+                      className="admin-input !pl-10 !bg-white"
+                    />
+                  </div>
+
+                  {selectedUser && (
+                    <div className="rounded-2xl border border-[#EA580C]/30 bg-white p-5 sm:p-6 space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5">
+                          <div className="h-12 w-12 rounded-2xl bg-[#FFF6EC] border border-[#FDBA74]/60 flex items-center justify-center text-lg font-bold text-[#EA580C] shrink-0">
+                            {selectedUser.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-xs font-mono text-[#7C828E]">
+                              {selectedUser.id}
+                            </p>
+                            <h3 className="text-lg font-semibold text-[#111317]">
+                              {selectedUser.name}
+                            </h3>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUser(null)}
+                          className="rounded-lg p-1.5 text-[#7C828E] hover:bg-[#F4F5F7] hover:text-[#111317]"
+                          aria-label="Close user details"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                        <div className="rounded-xl bg-[#F4F5F7]/70 p-3">
+                          <p className="text-xs text-[#7C828E]">Organization</p>
+                          <p className="mt-0.5 font-medium text-[#111317]">
+                            {selectedUser.company || "Not provided"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-[#F4F5F7]/70 p-3">
+                          <p className="text-xs text-[#7C828E]">Email</p>
+                          <a
+                            href={`mailto:${selectedUser.email}`}
+                            className="mt-0.5 block font-medium text-[#EA580C] hover:underline break-all"
+                          >
+                            {selectedUser.email}
+                          </a>
+                        </div>
+                        <div className="rounded-xl bg-[#F4F5F7]/70 p-3">
+                          <p className="text-xs text-[#7C828E]">Phone</p>
+                          {selectedUser.phone ? (
+                            <a
+                              href={`tel:${selectedUser.phone}`}
+                              className="mt-0.5 block font-medium text-[#111317] hover:underline"
+                            >
+                              {selectedUser.phone}
+                            </a>
+                          ) : (
+                            <p className="mt-0.5 font-medium text-[#7C828E]">
+                              Not provided
+                            </p>
+                          )}
+                        </div>
+                        <div className="rounded-xl bg-[#F4F5F7]/70 p-3">
+                          <p className="text-xs text-[#7C828E]">
+                            Registered Date
+                          </p>
+                          <p className="mt-0.5 font-medium text-[#111317]">
+                            {selectedUser.createdAt}
+                          </p>
+                        </div>
+                      </div>
+
+                      {(() => {
+                        const relatedEnquiries = enquiries.filter(
+                          (enq) =>
+                            enq.email.toLowerCase() ===
+                            selectedUser.email.toLowerCase(),
+                        );
+                        return (
+                          <div className="pt-2 border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <span className="text-[#4E535E]">
+                              Enquiries submitted with this email:{" "}
+                              <strong className="text-[#111317]">
+                                {relatedEnquiries.length}
+                              </strong>
+                            </span>
+                            {relatedEnquiries.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab("enquiries");
+                                  setEnquirySearch(selectedUser.email);
+                                }}
+                                className="font-semibold text-[#EA580C] hover:underline"
+                              >
+                                View matching enquiries →
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+
+                  {filteredUsers.length === 0 ? (
+                    <EmptyState
+                      title="No registered users found"
+                      description={
+                        users.length === 0
+                          ? "Users who register via /register on the public website will appear here."
+                          : "Try adjusting your search query."
+                      }
+                    />
+                  ) : (
+                    <div className="rounded-2xl border border-black/[0.08] bg-white overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-black/[0.06] bg-[#F4F5F7]/60 text-[11px] font-semibold uppercase tracking-wider text-[#7C828E]">
+                              <th className="px-4 py-3">User</th>
+                              <th className="px-4 py-3">Company</th>
+                              <th className="px-4 py-3">Email</th>
+                              <th className="px-4 py-3">Phone</th>
+                              <th className="px-4 py-3">Joined</th>
+                              <th className="px-4 py-3 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-black/[0.06] text-sm">
+                            {filteredUsers.map((u) => {
+                              const enqCount = enquiries.filter(
+                                (e) =>
+                                  e.email.toLowerCase() ===
+                                  u.email.toLowerCase(),
+                              ).length;
+                              return (
+                                <tr
+                                  key={u.id}
+                                  className="hover:bg-[#F4F5F7]/40 transition-colors"
+                                >
+                                  <td className="px-4 py-3.5">
+                                    <div className="flex items-center gap-3">
+                                      <div className="h-9 w-9 rounded-xl bg-[#FFF6EC] text-[#EA580C] font-bold text-xs flex items-center justify-center shrink-0">
+                                        {u.name.charAt(0).toUpperCase()}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="font-semibold text-[#111317] truncate">
+                                          {u.name}
+                                        </p>
+                                        <p className="text-[11px] font-mono text-[#7C828E]">
+                                          {u.id}
+                                          {enqCount > 0
+                                            ? ` • ${enqCount} RFQ${enqCount === 1 ? "" : "s"}`
+                                            : ""}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3.5 text-[#4E535E]">
+                                    {u.company ? (
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <Building2 className="h-3.5 w-3.5 text-[#7C828E] shrink-0" />
+                                        {u.company}
+                                      </span>
+                                    ) : (
+                                      <span className="text-[#9CA3AF]">—</span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3.5">
+                                    <a
+                                      href={`mailto:${u.email}`}
+                                      className="inline-flex items-center gap-1.5 text-[#111317] hover:text-[#EA580C]"
+                                    >
+                                      <Mail className="h-3.5 w-3.5 text-[#EA580C] shrink-0" />
+                                      <span className="truncate max-w-[220px]">
+                                        {u.email}
+                                      </span>
+                                    </a>
+                                  </td>
+                                  <td className="px-4 py-3.5 text-[#4E535E]">
+                                    {u.phone ? (
+                                      <a
+                                        href={`tel:${u.phone}`}
+                                        className="inline-flex items-center gap-1.5 hover:text-[#111317]"
+                                      >
+                                        <Phone className="h-3.5 w-3.5 text-[#7C828E] shrink-0" />
+                                        <span>{u.phone}</span>
+                                      </a>
+                                    ) : (
+                                      <span className="text-[#9CA3AF]">—</span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3.5 text-xs text-[#7C828E] whitespace-nowrap">
+                                    {u.createdAt}
+                                  </td>
+                                  <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-3">
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedUser(u)}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#111317] hover:underline"
+                                      >
+                                        <Eye className="h-3.5 w-3.5" />
+                                        Details
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteUser(u.id)}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                        Delete
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        )}
+
         {activeTab === "website" && brandSettings && (
           <form
             onSubmit={handleSaveBrandSettings}
@@ -2179,7 +3274,7 @@ export default function App() {
                   {websiteFormError}
                 </div>
               ) : null}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="admin-label">Company name *</label>
                   <input
@@ -2190,6 +3285,20 @@ export default function App() {
                         companyName: e.target.value,
                       })
                     }
+                    className="admin-input"
+                  />
+                </div>
+                <div>
+                  <label className="admin-label">Contact person</label>
+                  <input
+                    value={brandSettings.contactPerson || ""}
+                    onChange={(e) =>
+                      setBrandSettings({
+                        ...brandSettings,
+                        contactPerson: e.target.value,
+                      })
+                    }
+                    placeholder="Rajeev Kumar"
                     className="admin-input"
                   />
                 </div>
