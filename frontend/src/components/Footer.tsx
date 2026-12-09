@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
+import { NexoliteLogo } from "./NexoliteLogo";
 import { useBrand } from "@/context/BrandContext";
 
 export function Footer() {
@@ -20,6 +21,9 @@ export function Footer() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
             <div>
+              <div className="mb-4">
+                <NexoliteLogo variant="dark" size="md" />
+              </div>
               <h4 className="text-white text-base font-bold mb-4 pb-2 relative after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-10 after:bg-[#EA580C]">
                 Head Office
               </h4>

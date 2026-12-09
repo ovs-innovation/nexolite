@@ -467,29 +467,20 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* 4. FAQ & AOG SUPPORT IMAGE SECTION */}
+      {/* 4. FAQ SECTION */}
       <section className="py-16 lg:py-20 bg-white">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <Reveal direction="left" className="lg:col-span-5">
-              <div className="group aspect-[4/3] w-full overflow-hidden rounded-2xl border border-black/[0.06] bg-[#F4F5F7]">
-                <img
-                  src="/images/promo-aog-engineer.jpg"
-                  alt="NEXOLITE AOG engineering support"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                />
-              </div>
-            </Reveal>
-
-            <Reveal direction="right" delayMs={100} className="lg:col-span-7">
+        <div className="max-w-[900px] mx-auto px-4 sm:px-6 lg:px-10">
+          <Reveal>
+            <div className="text-center mb-8">
               <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
                 Common Questions
               </p>
-              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317] mb-6">
+              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317]">
                 Procurement &amp; Dispatch FAQs
               </h2>
+            </div>
 
-              <div className="space-y-3">
+            <div className="space-y-3">
                 {CONTACT_FAQS.map((faq, idx) => {
                   const isOpen = openFaq === idx;
                   return (
@@ -525,9 +516,8 @@ export default function ContactPage() {
                     </div>
                   );
                 })}
-              </div>
-            </Reveal>
-          </div>
+            </div>
+          </Reveal>
         </div>
       </section>
     </div>

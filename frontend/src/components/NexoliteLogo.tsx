@@ -42,6 +42,16 @@ export function NexoliteLogo({
         <img
           src={resolvedLogo}
           alt="NEXOLITE — Aircraft Parts"
+          onError={(e) => {
+            const target = e.currentTarget;
+            const fallback =
+              variant === "dark"
+                ? "/images/logo-dark.png"
+                : "/images/logo-light.png";
+            if (!target.src.endsWith(fallback)) {
+              target.src = fallback;
+            }
+          }}
           className={`${heightClass} w-auto object-contain`}
         />
       </div>

@@ -74,6 +74,12 @@ function AdminLogo({
       <img
         src={src}
         alt="NEXOLITE"
+        onError={(e) => {
+          const target = e.currentTarget;
+          if (!target.src.endsWith(fallback)) {
+            target.src = fallback;
+          }
+        }}
         className={`${heightClass} w-auto object-contain`}
       />
     </div>
@@ -333,14 +339,34 @@ export default function App() {
     setShowProductForm(true);
   };
 
+  const [pUploading, setPUploading] = useState(false);
+
   const handleProductImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setPUploading(true);
+    let remaining = files.length;
+
     files.forEach((file) => {
       const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setPImages((prev) => [...prev, reader.result as string]);
+      reader.onload = async () => {
+        const dataUrl = typeof reader.result === "string" ? reader.result : "";
+        if (dataUrl) {
+          try {
+            const res = await apiFetch<{ url: string }>(
+              "/api/admin/uploads/product-image",
+              {
+                method: "POST",
+                body: JSON.stringify({ image: dataUrl }),
+              },
+            );
+            setPImages((prev) => [...prev, res.url]);
+          } catch {
+            setPImages((prev) => [...prev, dataUrl]);
+          }
         }
+        remaining -= 1;
+        if (remaining <= 0) setPUploading(false);
       };
       reader.readAsDataURL(file);
     });
@@ -1409,7 +1435,7 @@ export default function App() {
                     ))}
                     <label className="h-20 w-28 rounded-xl border-2 border-dashed border-black/[0.1] hover:border-[#EA580C] bg-[#F4F5F7] flex flex-col items-center justify-center cursor-pointer text-xs font-medium text-[#4E535E] hover:text-[#EA580C] transition-colors">
                       <Plus className="h-4 w-4 mb-1" />
-                      Upload
+                      {pUploading ? "Uploading..." : "Upload"}
                       <input
                         type="file"
                         multiple
@@ -1507,7 +1533,14 @@ export default function App() {
                             {p.sku}
                           </td>
                           <td className="px-4 py-3.5 font-medium text-[#111317]">
-                            {p.name}
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={p.images?.[0] || p.image}
+                                alt={p.name}
+                                className="h-10 w-10 rounded-lg object-cover border border-black/[0.08] bg-[#F4F5F7] shrink-0"
+                              />
+                              <span>{p.name}</span>
+                            </div>
                           </td>
                           <td className="px-4 py-3.5 text-xs text-[#4E535E]">
                             {p.category}
