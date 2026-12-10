@@ -23,6 +23,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
+import { resolveDocumentUrl } from "@/data/nexoliteData";
 import { Reveal } from "@/components/Reveal";
 
 function AnimatedCounter({
@@ -138,7 +139,7 @@ function isPdfSource(url: string): boolean {
 
 function openCertificatePdf(source: string) {
   if (!source.startsWith("data:application/pdf")) {
-    window.open(source, "_blank", "noopener,noreferrer");
+    window.open(resolveDocumentUrl(source), "_blank", "noopener,noreferrer");
     return;
   }
   const base64 = source.split(",")[1];

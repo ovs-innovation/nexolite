@@ -275,3 +275,17 @@ export async function apiFetch<T>(
   }
   return res.json() as Promise<T>;
 }
+
+export function resolveDocumentUrl(url: string, name?: string): string {
+  const clean = url.trim();
+  if (!clean) return clean;
+  if (
+    clean.includes("res.cloudinary.com/") &&
+    (/\/raw\/upload\//i.test(clean) || /\.pdf($|\?)/i.test(clean))
+  ) {
+    const params = new URLSearchParams({ url: clean });
+    if (name?.trim()) params.set("name", name.trim());
+    return `${API_URL}/api/documents/download?${params.toString()}`;
+  }
+  return clean;
+}

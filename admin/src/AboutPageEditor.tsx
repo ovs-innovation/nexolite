@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Check, ExternalLink, FileText, Plus, Trash2, Upload } from "lucide-react";
-import { AboutPageSettings, apiFetch } from "./api";
+import { AboutPageSettings, apiFetch, resolveDocumentUrl } from "./api";
 
 type AboutSection =
   | "hero"
@@ -108,7 +108,7 @@ function ImageUploadRow({
             </span>
             {value.startsWith("http") ? (
               <a
-                href={value}
+                href={resolveDocumentUrl(value)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#EA580C] hover:underline"

@@ -46,6 +46,7 @@ import {
   JobOpening,
   Product,
   RegisteredUser,
+  resolveDocumentUrl,
   setToken,
 } from "./api";
 import { AboutPageEditor } from "./AboutPageEditor";
@@ -1856,7 +1857,7 @@ export default function App() {
                           className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-[#F4F5F7] px-3 py-2"
                         >
                           <a
-                            href={document.url}
+                            href={resolveDocumentUrl(document.url, document.name)}
                             target="_blank"
                             rel="noreferrer"
                             className="truncate text-xs font-medium text-[#111317] hover:text-[#EA580C]"

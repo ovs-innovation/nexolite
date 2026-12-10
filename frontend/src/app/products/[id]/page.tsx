@@ -18,6 +18,7 @@ import {
 import { useBrand } from "@/context/BrandContext";
 import { EnquiryAuthGate } from "@/components/EnquiryAuthGate";
 import { ProductCard } from "@/components/ProductCard";
+import { resolveDocumentUrl } from "@/data/nexoliteData";
 
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -248,7 +249,7 @@ export default function ProductDetailsPage() {
                   {product.technicalDocuments.map((document, idx) => (
                     <a
                       key={`${document.url}-${idx}`}
-                      href={document.url}
+                      href={resolveDocumentUrl(document.url, document.name)}
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-[#FAFAFA] px-4 py-3 text-sm font-medium text-gray-900 hover:border-[#EA580C] hover:text-[#EA580C]"

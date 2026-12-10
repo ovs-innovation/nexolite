@@ -106,6 +106,136 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+function parseCloudinaryDocumentUrl(rawUrl: string): {
+  resourceType: "raw" | "image" | "video";
+  deliveryType: string;
+  publicId: string;
+  format: string;
+} | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (
+    parsed.hostname !== "res.cloudinary.com" ||
+    !cloudinaryCredentials.cloud_name
+  ) {
+    return null;
+  }
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  if (parts.length < 4 || parts[0] !== cloudinaryCredentials.cloud_name) {
+    return null;
+  }
+  const resourceType = parts[1];
+  if (
+    resourceType !== "raw" &&
+    resourceType !== "image" &&
+    resourceType !== "video"
+  ) {
+    return null;
+  }
+  const deliveryType = parts[2];
+  let rest = parts.slice(3);
+  if (rest.length > 1 && /^v\d+$/.test(rest[0])) {
+    rest = rest.slice(1);
+  }
+  const joined = decodeURIComponent(rest.join("/"));
+  if (!joined) return null;
+
+  if (resourceType === "raw") {
+    return { resourceType, deliveryType, publicId: joined, format: "" };
+  }
+  const dotIdx = joined.lastIndexOf(".");
+  if (dotIdx > 0) {
+    return {
+      resourceType,
+      deliveryType,
+      publicId: joined.slice(0, dotIdx),
+      format: joined.slice(dotIdx + 1),
+    };
+  }
+  return { resourceType, deliveryType, publicId: joined, format: "" };
+}
+
+app.get("/api/documents/download", async (req, res) => {
+  const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
+  const requestedName =
+    typeof req.query.name === "string" ? req.query.name.trim() : "";
+  const forceDownload =
+    req.query.download === "1" || req.query.download === "true";
+
+  if (!rawUrl) {
+    res.status(400).json({ error: "Document URL is required" });
+    return;
+  }
+
+  const parsed = parseCloudinaryDocumentUrl(rawUrl);
+  if (!parsed) {
+    res.status(400).json({ error: "Invalid Cloudinary document URL" });
+    return;
+  }
+
+  if (
+    !cloudinaryCredentials.cloud_name ||
+    !cloudinaryCredentials.api_key ||
+    !cloudinaryCredentials.api_secret
+  ) {
+    res.status(500).json({ error: "Cloudinary is not configured" });
+    return;
+  }
+
+  try {
+    const signedUrl = cloudinary.utils.private_download_url(
+      parsed.publicId,
+      parsed.format,
+      {
+        resource_type: parsed.resourceType,
+        type: parsed.deliveryType,
+        attachment: false,
+      }
+    );
+
+    const upstream = await fetch(signedUrl);
+    if (!upstream.ok) {
+      res.status(upstream.status).json({ error: "Unable to fetch document" });
+      return;
+    }
+
+    const fallbackFileName =
+      parsed.publicId.split("/").pop() ||
+      `technical-document${parsed.format ? `.${parsed.format}` : ".pdf"}`;
+    let safeFileName =
+      (requestedName || fallbackFileName)
+        .replace(/[\r\n"\\/]+/g, "-")
+        .trim() || "technical-document.pdf";
+
+    const fallbackExt = fallbackFileName.match(/\.[A-Za-z0-9]+$/)?.[0] ||
+      (parsed.format ? `.${parsed.format}` : "");
+    if (fallbackExt && !/\.[A-Za-z0-9]+$/.test(safeFileName)) {
+      safeFileName += fallbackExt;
+    }
+
+    const contentType =
+      upstream.headers.get("content-type") ||
+      (safeFileName.toLowerCase().endsWith(".pdf")
+        ? "application/pdf"
+        : "application/octet-stream");
+
+    const arrayBuffer = await upstream.arrayBuffer();
+    res.setHeader("Content-Type", contentType);
+    res.setHeader(
+      "Content-Disposition",
+      `${forceDownload ? "attachment" : "inline"}; filename="${safeFileName}"`
+    );
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(Buffer.from(arrayBuffer));
+  } catch {
+    res.status(502).json({ error: "Failed to download technical document" });
+  }
+});
+
 // ========================
 // PUBLIC ENDPOINTS
 // ========================

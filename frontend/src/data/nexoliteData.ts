@@ -1,3 +1,24 @@
+export function resolveDocumentUrl(
+  url: string,
+  name?: string,
+  download = false,
+): string {
+  const clean = url.trim();
+  if (!clean) return clean;
+  if (
+    clean.includes("res.cloudinary.com/") &&
+    (/\/raw\/upload\//i.test(clean) || /\.pdf($|\?)/i.test(clean))
+  ) {
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+    const params = new URLSearchParams({ url: clean });
+    if (name?.trim()) params.set("name", name.trim());
+    if (download) params.set("download", "1");
+    return `${apiBase}/api/documents/download?${params.toString()}`;
+  }
+  return clean;
+}
+
 export interface Product {
   id: string;
   sku: string;
