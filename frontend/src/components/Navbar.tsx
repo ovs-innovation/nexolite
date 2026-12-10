@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ClipboardList,
+  Handshake,
   LogOut,
   Mail,
   Menu,
@@ -172,7 +173,7 @@ export function Navbar() {
             {/* Desktop search */}
             <div
               ref={searchBoxRef}
-              className="relative hidden md:block flex-1 max-w-xl mx-4"
+              className="relative hidden md:block flex-1 max-w-[340px] lg:max-w-[400px] xl:max-w-[340px] mx-2 lg:mx-4"
             >
               <form
                 onSubmit={handleSearchSubmit}
@@ -240,9 +241,9 @@ export function Navbar() {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <nav
-                className="hidden xl:flex items-center gap-5"
+                className="hidden xl:flex items-center gap-4 mr-1"
                 aria-label="Main navigation"
               >
                 {NAV_LINKS.map((link) => {
@@ -265,6 +266,20 @@ export function Navbar() {
                   );
                 })}
               </nav>
+
+              {/* Our Partner — desktop/tablet */}
+              <Link
+                href="/partners"
+                className={`hidden sm:inline-flex items-center gap-1.5 rounded-md border px-2.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  pathname.startsWith("/partners")
+                    ? "border-[#EA580C] bg-[#FFF6EC] text-[#EA580C]"
+                    : "border-black/[0.08] bg-white text-[#111317] hover:border-[#EA580C] hover:text-[#EA580C]"
+                }`}
+                aria-label="Our Partner"
+              >
+                <Handshake className="h-4 w-4 text-[#EA580C]" />
+                <span>Our Partner</span>
+              </Link>
 
               {/* Quote — desktop/tablet only */}
               <button
@@ -372,6 +387,18 @@ export function Navbar() {
               </Link>
             );
           })}
+          <Link
+            href="/partners"
+            onClick={() => setMobileOpen(false)}
+            className={`flex items-center gap-2 rounded-lg px-3.5 py-3 text-[15px] font-semibold ${
+              pathname.startsWith("/partners")
+                ? "bg-[#FFF6EC] text-[#EA580C]"
+                : "text-[#111317] hover:bg-[#F4F5F7]"
+            }`}
+          >
+            <Handshake className="h-4 w-4 text-[#EA580C]" />
+            <span>Our Partner</span>
+          </Link>
           <button
             type="button"
             onClick={() => {

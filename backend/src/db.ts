@@ -249,6 +249,20 @@ export interface OtpRecord {
   attempts: number;
 }
 
+export type PartnerType = "Distributorship" | "Dealership";
+
+export interface PartnershipApplication {
+  id: string;
+  name: string;
+  address: string;
+  mobile: string;
+  partnerType: PartnerType;
+  email?: string;
+  notes?: string;
+  status: "new" | "reviewed" | "approved" | "rejected";
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   brand: BrandSettings;
   categories: CategoryInfo[];
@@ -263,6 +277,7 @@ export interface DatabaseSchema {
   homeSections?: HomeSectionsSettings;
   users?: UserAccount[];
   otpCodes?: OtpRecord[];
+  partnershipApplications?: PartnershipApplication[];
   products: Product[];
   enquiries: Enquiry[];
 }

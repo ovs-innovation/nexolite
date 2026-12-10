@@ -26,10 +26,13 @@ import {
   DEFAULT_HOME_SECTIONS,
   UserAccount,
   OtpRecord,
+  PartnershipApplication,
+  PartnerType,
 } from "./db.js";
 import {
   sendEnquiryNotificationEmail,
   sendOtpEmail,
+  sendPartnershipApplicationEmail,
 } from "./mailer.js";
 import {
   AuthRequest,
@@ -47,6 +50,7 @@ import {
   EnquiryModel,
   isMongoConnected,
   OtpModel,
+  PartnershipApplicationModel,
   ProductModel,
   SiteConfigModel,
   UserModel,
@@ -480,6 +484,69 @@ app.post("/api/enquiries", requireUser, async (req, res) => {
     console.error("Failed to send enquiry email:", err);
   }
   res.status(201).json(created);
+});
+
+app.post("/api/partners/apply", async (req, res) => {
+  const body = req.body as Partial<PartnershipApplication>;
+  const name = body.name?.trim() || "";
+  const address = body.address?.trim() || "";
+  const mobile = body.mobile?.trim() || "";
+  const partnerType: PartnerType | null =
+    body.partnerType === "Distributorship" || body.partnerType === "Dealership"
+      ? body.partnerType
+      : null;
+
+  if (!name || !address || !mobile || !partnerType) {
+    res.status(400).json({
+      error:
+        "Name, address, mobile number, and partner type (Distributorship or Dealership) are required.",
+    });
+    return;
+  }
+
+  const created: PartnershipApplication = {
+    id: `PTR-${Math.floor(1050 + Math.random() * 8900)}`,
+    name,
+    address,
+    mobile,
+    partnerType,
+    email: body.email?.trim() || "",
+    notes: body.notes?.trim() || "",
+    status: "new",
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  let saved: PartnershipApplication = created;
+  if (isMongoConnected()) {
+    const doc = await PartnershipApplicationModel.create(created);
+    saved = cleanDoc<PartnershipApplication>(doc.toObject()) || created;
+  } else {
+    const db = readDb();
+    db.partnershipApplications = [created, ...(db.partnershipApplications || [])];
+    writeDb(db);
+  }
+
+  let emailSent = false;
+  try {
+    await sendPartnershipApplicationEmail(created);
+    emailSent = true;
+  } catch (err) {
+    console.error("Failed to send partnership application email:", err);
+  }
+
+  res.status(201).json({ ...saved, emailSent });
+});
+
+app.get("/api/admin/partners", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const docs = await PartnershipApplicationModel.find()
+      .sort({ savedAt: -1 })
+      .lean();
+    res.json(docs.map((d) => cleanDoc(d as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  res.json(db.partnershipApplications || []);
 });
 
 // ========================

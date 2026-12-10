@@ -54,6 +54,7 @@ export function Footer() {
                   { href: "/about", label: "About us" },
                   { href: "/products", label: "Products" },
                   { href: "/blogs", label: "Blogs" },
+                  { href: "/partners", label: "Our Partner" },
                   { href: "/careers", label: "Careers" },
                   { href: "/contact", label: "Contact Us" },
                   { href: "/login", label: "Buyer Login / Register" },
@@ -106,6 +107,27 @@ export function Footer() {
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="border-b border-white/10 py-3.5 bg-[#0D0F13]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-center">
+          <span className="text-[#D1D5DB] font-medium">
+            Apply for Partnership:
+          </span>
+          <Link
+            href="/partners?type=Distributorship#apply-partnership"
+            className="font-semibold text-[#EA580C] hover:underline"
+          >
+            Distributorship
+          </Link>
+          <span className="text-white/25">|</span>
+          <Link
+            href="/partners?type=Dealership#apply-partnership"
+            className="font-semibold text-[#EA580C] hover:underline"
+          >
+            Dealership
+          </Link>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { Enquiry } from "./db.js";
+import { Enquiry, PartnershipApplication } from "./db.js";
 
 function escapeHtml(text: string): string {
   return text
@@ -124,6 +124,64 @@ export async function sendEnquiryNotificationEmail(
     from: `"NEXOLITE Website" <${user}>`,
     to: adminEmail,
     replyTo: enquiry.email,
+    subject,
+    text,
+    html,
+  });
+}
+
+export async function sendPartnershipApplicationEmail(
+  application: PartnershipApplication
+): Promise<void> {
+  const { user } = getSmtpConfig();
+  const adminEmail =
+    process.env.ADMIN_NOTIFICATION_EMAIL ||
+    user ||
+    "helpdesk.nexolite@gmail.com";
+  const transporter = createTransporter();
+
+  const subject = `[NEXOLITE Partnership] ${application.partnerType} Application — ${application.name}`;
+  const text = [
+    `New Partnership Application Received (${application.id})`,
+    `Partnership Type: ${application.partnerType}`,
+    `Applicant Name: ${application.name}`,
+    `Mobile Number: ${application.mobile}`,
+    `Address: ${application.address}`,
+    `Email: ${application.email || "-"}`,
+    `Date: ${application.createdAt}`,
+    application.notes ? `\nNotes:\n${application.notes}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
+      <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#EA580C;">New Partnership Application</p>
+      <h2 style="margin:0 0 16px;font-size:20px;color:#111317;">${escapeHtml(application.partnerType)} &mdash; ${escapeHtml(application.name)}</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;color:#111317;margin-bottom:18px;">
+        <tr><td style="padding:8px 0;color:#6B7280;width:150px;">Application ID</td><td style="padding:8px 0;font-weight:600;">${escapeHtml(application.id)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B7280;">Type of Partner</td><td style="padding:8px 0;font-weight:700;color:#EA580C;">${escapeHtml(application.partnerType)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B7280;">Full Name</td><td style="padding:8px 0;font-weight:600;">${escapeHtml(application.name)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B7280;">Mobile Number</td><td style="padding:8px 0;font-weight:600;">${escapeHtml(application.mobile)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6B7280;">Address</td><td style="padding:8px 0;white-space:pre-line;">${escapeHtml(application.address)}</td></tr>
+        ${application.email ? `<tr><td style="padding:8px 0;color:#6B7280;">Email</td><td style="padding:8px 0;"><a href="mailto:${escapeHtml(application.email)}" style="color:#EA580C;">${escapeHtml(application.email)}</a></td></tr>` : ""}
+        <tr><td style="padding:8px 0;color:#6B7280;">Date</td><td style="padding:8px 0;">${escapeHtml(application.createdAt)}</td></tr>
+      </table>
+      ${
+        application.notes
+          ? `<div style="background:#F4F5F7;border-radius:10px;padding:14px;">
+              <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#4E535E;text-transform:uppercase;">Additional Notes</p>
+              <p style="margin:0;font-size:14px;line-height:1.6;color:#111317;white-space:pre-line;">${escapeHtml(application.notes)}</p>
+            </div>`
+          : ""
+      }
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"NEXOLITE Website" <${user}>`,
+    to: adminEmail,
+    ...(application.email ? { replyTo: application.email } : {}),
     subject,
     text,
     html,

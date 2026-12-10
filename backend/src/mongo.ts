@@ -20,6 +20,7 @@ import {
   HomeSectionsSettings,
   JobOpening,
   OtpRecord,
+  PartnershipApplication,
   Product,
   readDb,
   UserAccount,
@@ -179,6 +180,29 @@ const OtpSchema = new Schema<OtpRecord>(
 );
 OtpSchema.index({ email: 1, purpose: 1 }, { unique: true });
 
+const PartnershipApplicationSchema = new Schema<PartnershipApplication>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    name: { type: String, required: true },
+    address: { type: String, required: true },
+    mobile: { type: String, required: true },
+    partnerType: {
+      type: String,
+      enum: ["Distributorship", "Dealership"],
+      required: true,
+    },
+    email: { type: String, default: "" },
+    notes: { type: String, default: "" },
+    status: {
+      type: String,
+      enum: ["new", "reviewed", "approved", "rejected"],
+      default: "new",
+    },
+    createdAt: { type: String, required: true },
+  },
+  { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
+);
+
 export const ProductModel =
   mongoose.models.Product || mongoose.model<Product>("Product", ProductSchema);
 export const CategoryModel =
@@ -196,6 +220,12 @@ export const UserModel =
 export const OtpModel =
   mongoose.models.OtpRecord ||
   mongoose.model<OtpRecord>("OtpRecord", OtpSchema);
+export const PartnershipApplicationModel =
+  mongoose.models.PartnershipApplication ||
+  mongoose.model<PartnershipApplication>(
+    "PartnershipApplication",
+    PartnershipApplicationSchema
+  );
 export const SiteConfigModel =
   mongoose.models.SiteConfig ||
   mongoose.model<SiteConfigDoc>("SiteConfig", SiteConfigSchema);
