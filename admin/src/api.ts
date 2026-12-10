@@ -100,6 +100,131 @@ export interface RegisteredUser {
   createdAt: string;
 }
 
+export interface AboutPageSettings {
+  heroBadgePrefix: string;
+  heroTitle: string;
+  heroHighlight: string;
+  heroSuffix: string;
+  heroSubtitle: string;
+  heroBullets: string[];
+  heroImage: string;
+  heroCardEyebrow: string;
+  heroCardTitle: string;
+  metrics: {
+    value: number;
+    suffix: string;
+    decimals: number;
+    label: string;
+  }[];
+  storyPrimaryImage: string;
+  storySecondaryImage: string;
+  storyBadgeTitle: string;
+  storyBadgeDesc: string;
+  storyEyebrow: string;
+  storyHeading: string;
+  pillars: {
+    id: string;
+    label: string;
+    heading: string;
+    body: string;
+    bullets: string[];
+  }[];
+  certEyebrow: string;
+  certHeading: string;
+  certSubtitle: string;
+  certificates: {
+    code: string;
+    title: string;
+    desc: string;
+    image?: string;
+  }[];
+  benefitsEyebrow: string;
+  benefitsHeading: string;
+  benefits: {
+    title: string;
+    desc: string;
+  }[];
+  timelineEyebrow: string;
+  timelineHeading: string;
+  milestones: {
+    year: string;
+    badge: string;
+    title: string;
+    desc: string;
+  }[];
+  divisionsEyebrow: string;
+  divisionsHeading: string;
+  divisions: {
+    title: string;
+    eyebrow: string;
+    desc: string;
+    image: string;
+    href: string;
+  }[];
+  workflowEyebrow: string;
+  workflowHeading: string;
+  workflowSteps: {
+    step: string;
+    title: string;
+    desc: string;
+  }[];
+  ctaHeading: string;
+  ctaSubtitle: string;
+  ctaBannerImage: string;
+}
+
+export interface ContactPageSettings {
+  heroBadge: string;
+  heroTitle: string;
+  heroHighlight: string;
+  heroSubtitle: string;
+  heroBadges: string[];
+  officeHoursText: string;
+  formEyebrow: string;
+  formHeading: string;
+  highlights: {
+    title: string;
+    desc: string;
+  }[];
+  faqEyebrow: string;
+  faqHeading: string;
+  faqs: {
+    q: string;
+    a: string;
+  }[];
+}
+
+export interface DistributorItem {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  active: boolean;
+}
+
+export interface DistributorSettings {
+  headingPrefix: string;
+  headingHighlight: string;
+  items: DistributorItem[];
+}
+
+export interface HomeSectionsSettings {
+  achievementsPrefix: string;
+  achievementsHighlight: string;
+  achievements: {
+    target: number;
+    suffix: string;
+    label: string;
+  }[];
+  testimonialsPrefix: string;
+  testimonialsHighlight: string;
+  testimonialsBackgroundImage: string;
+  testimonials: {
+    name: string;
+    company: string;
+    quote: string;
+  }[];
+}
+
 export interface BrandSettings {
   companyName: string;
   contactPerson?: string;

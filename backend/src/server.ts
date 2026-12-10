@@ -16,8 +16,21 @@ import {
   DEFAULT_CAREERS,
   CareerPageSettings,
   DEFAULT_CAREER_PAGE,
+  AboutPageSettings,
+  DEFAULT_ABOUT_PAGE,
+  ContactPageSettings,
+  DEFAULT_CONTACT_PAGE,
+  DistributorSettings,
+  DEFAULT_DISTRIBUTORS,
+  HomeSectionsSettings,
+  DEFAULT_HOME_SECTIONS,
   UserAccount,
+  OtpRecord,
 } from "./db.js";
+import {
+  sendEnquiryNotificationEmail,
+  sendOtpEmail,
+} from "./mailer.js";
 import {
   AuthRequest,
   requireAdmin,
@@ -33,6 +46,7 @@ import {
   connectMongo,
   EnquiryModel,
   isMongoConnected,
+  OtpModel,
   ProductModel,
   SiteConfigModel,
   UserModel,
@@ -58,15 +72,21 @@ cloudinary.config(cloudinaryCredentials);
 
 const ALLOWED_ORIGINS = (
   process.env.CORS_ORIGINS ||
-  "http://localhost:3000,http://localhost:3001,http://localhost:5174"
+  "http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://localhost:5174"
 )
   .split(",")
   .map((o) => o.trim());
 
+const LOCAL_DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      if (
+        !origin ||
+        ALLOWED_ORIGINS.includes(origin) ||
+        LOCAL_DEV_ORIGIN_RE.test(origin)
+      ) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -75,7 +95,7 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "25mb" }));
 
 // Health check
 app.get("/api/health", (_req, res) => {
@@ -167,6 +187,68 @@ app.get("/api/career-page", async (_req, res) => {
   res.json(db.careerPage || DEFAULT_CAREER_PAGE);
 });
 
+app.get("/api/about-page", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.aboutPage) {
+      res.json({ ...DEFAULT_ABOUT_PAGE, ...cfg.aboutPage });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_ABOUT_PAGE, ...(db.aboutPage || {}) });
+});
+
+app.get("/api/contact-page", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.contactPage) {
+      res.json({ ...DEFAULT_CONTACT_PAGE, ...cfg.contactPage });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_CONTACT_PAGE, ...(db.contactPage || {}) });
+});
+
+app.get("/api/distributors", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.distributors) {
+      const merged: DistributorSettings = {
+        ...DEFAULT_DISTRIBUTORS,
+        ...(cfg.distributors as Partial<DistributorSettings>),
+      };
+      res.json({
+        ...merged,
+        items: (merged.items || []).filter((i) => i.active !== false),
+      });
+      return;
+    }
+  }
+  const db = readDb();
+  const merged = { ...DEFAULT_DISTRIBUTORS, ...(db.distributors || {}) };
+  res.json({
+    ...merged,
+    items: (merged.items || []).filter((i) => i.active !== false),
+  });
+});
+
+app.get("/api/home-sections", async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.homeSections) {
+      res.json({
+        ...DEFAULT_HOME_SECTIONS,
+        ...(cfg.homeSections as Partial<HomeSectionsSettings>),
+      });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_HOME_SECTIONS, ...(db.homeSections || {}) });
+});
+
 app.get("/api/careers", async (_req, res) => {
   if (isMongoConnected()) {
     const jobs = await CareerModel.find({ published: true })
@@ -250,6 +332,11 @@ app.post("/api/enquiries", requireUser, async (req, res) => {
 
   if (isMongoConnected()) {
     const doc = await EnquiryModel.create(created);
+    try {
+      await sendEnquiryNotificationEmail(created);
+    } catch (err) {
+      console.error("Failed to send enquiry email:", err);
+    }
     res.status(201).json(cleanDoc(doc.toObject()));
     return;
   }
@@ -257,6 +344,11 @@ app.post("/api/enquiries", requireUser, async (req, res) => {
   const db = readDb();
   db.enquiries.unshift(created);
   writeDb(db);
+  try {
+    await sendEnquiryNotificationEmail(created);
+  } catch (err) {
+    console.error("Failed to send enquiry email:", err);
+  }
   res.status(201).json(created);
 });
 
@@ -283,19 +375,27 @@ app.post("/api/auth/login", (req, res) => {
   res.status(401).json({ error: "Invalid administrator credentials" });
 });
 
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${hash}`;
+const OTP_HMAC_SECRET =
+  process.env.JWT_SECRET || "nexolite-dev-secret-2026";
+const OTP_TTL_MS = 10 * 60 * 1000;
+
+function hashOtp(email: string, purpose: "login" | "register", code: string): string {
+  return crypto
+    .createHmac("sha256", OTP_HMAC_SECRET)
+    .update(`${email.toLowerCase()}:${purpose}:${code}`)
+    .digest("hex");
 }
 
-function verifyPassword(password: string, stored: string): boolean {
-  const [salt, key] = stored.split(":");
-  if (!salt || !key) return false;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const keyBuf = Buffer.from(key, "hex");
-  if (derived.length !== keyBuf.length) return false;
-  return crypto.timingSafeEqual(derived, keyBuf);
+function verifyOtpHash(
+  email: string,
+  purpose: "login" | "register",
+  code: string,
+  expectedHash: string
+): boolean {
+  const actual = Buffer.from(hashOtp(email, purpose, code), "hex");
+  const expected = Buffer.from(expectedHash, "hex");
+  if (actual.length !== expected.length) return false;
+  return crypto.timingSafeEqual(actual, expected);
 }
 
 function sanitizeUser(u: UserAccount) {
@@ -309,91 +409,166 @@ function sanitizeUser(u: UserAccount) {
   };
 }
 
-app.post("/api/users/register", async (req, res) => {
-  const body = req.body as {
-    name?: string;
-    company?: string;
-    email?: string;
-    phone?: string;
-    password?: string;
-  };
-  const name = body.name?.trim() || "";
+app.post("/api/users/request-otp", async (req, res) => {
+  const body = req.body as { email?: string; purpose?: string };
   const email = body.email?.trim().toLowerCase() || "";
-  const password = body.password || "";
+  const purpose = body.purpose === "register" ? "register" : "login";
 
-  if (!name || !email || !password) {
-    res
-      .status(400)
-      .json({ error: "Name, email, and password are required" });
-    return;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     res.status(400).json({ error: "Please provide a valid email address" });
     return;
   }
-  if (password.length < 6) {
-    res
-      .status(400)
-      .json({ error: "Password must be at least 6 characters long" });
-    return;
-  }
-
-  const created: UserAccount = {
-    id: `usr-${Date.now().toString(36)}`,
-    name,
-    company: body.company?.trim() || "",
-    email,
-    phone: body.phone?.trim() || "",
-    passwordHash: hashPassword(password),
-    role: "user",
-    createdAt: new Date().toISOString().slice(0, 10),
-  };
 
   if (isMongoConnected()) {
     const existing = await UserModel.findOne({ email }).lean();
-    if (existing) {
+    if (purpose === "register" && existing) {
       res
         .status(409)
-        .json({ error: "An account with this email already exists" });
+        .json({ error: "An account with this email already exists. Please sign in." });
       return;
     }
-    const doc = await UserModel.create(created);
-    const token = signUserToken({ id: created.id, email: created.email });
-    res
-      .status(201)
-      .json({ token, user: sanitizeUser(cleanDoc<UserAccount>(doc.toObject())!) });
-    return;
+    if (purpose === "login" && !existing) {
+      res
+        .status(404)
+        .json({ error: "No account found with this email. Please register first." });
+      return;
+    }
+  } else {
+    const db = readDb();
+    const existing = (db.users || []).find(
+      (u) => u.email.toLowerCase() === email
+    );
+    if (purpose === "register" && existing) {
+      res
+        .status(409)
+        .json({ error: "An account with this email already exists. Please sign in." });
+      return;
+    }
+    if (purpose === "login" && !existing) {
+      res
+        .status(404)
+        .json({ error: "No account found with this email. Please register first." });
+      return;
+    }
   }
 
-  const db = readDb();
-  const users = db.users || [];
-  if (users.some((u) => u.email.toLowerCase() === email)) {
-    res
-      .status(409)
-      .json({ error: "An account with this email already exists" });
-    return;
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const record: OtpRecord = {
+    email,
+    purpose,
+    codeHash: hashOtp(email, purpose, code),
+    expiresAt: Date.now() + OTP_TTL_MS,
+    attempts: 0,
+  };
+
+  if (isMongoConnected()) {
+    await OtpModel.findOneAndUpdate(
+      { email, purpose },
+      { $set: record },
+      { upsert: true, new: true }
+    );
+  } else {
+    const db = readDb();
+    const filtered = (db.otpCodes || []).filter(
+      (o) => !(o.email.toLowerCase() === email && o.purpose === purpose)
+    );
+    db.otpCodes = [record, ...filtered];
+    writeDb(db);
   }
-  db.users = [created, ...users];
-  writeDb(db);
-  const token = signUserToken({ id: created.id, email: created.email });
-  res.status(201).json({ token, user: sanitizeUser(created) });
+
+  try {
+    await sendOtpEmail({ to: email, code, purpose });
+    res.json({ ok: true, message: "Verification code sent to your email." });
+  } catch (err) {
+    console.error("OTP email send failed:", err);
+    res.status(502).json({
+      error: "Could not send verification email. Please verify email configuration.",
+    });
+  }
 });
 
-app.post("/api/users/login", async (req, res) => {
-  const body = req.body as { email?: string; password?: string };
+app.post("/api/users/verify-otp", async (req, res) => {
+  const body = req.body as {
+    email?: string;
+    otp?: string;
+    purpose?: string;
+    name?: string;
+    company?: string;
+    phone?: string;
+  };
   const email = body.email?.trim().toLowerCase() || "";
-  const password = body.password || "";
+  const otp = (body.otp || "").replace(/\s+/g, "");
+  const purpose = body.purpose === "register" ? "register" : "login";
 
-  if (!email || !password) {
-    res.status(400).json({ error: "Email and password are required" });
+  if (!email || !/^\d{6}$/.test(otp)) {
+    res
+      .status(400)
+      .json({ error: "Valid email and 6-digit verification code are required" });
     return;
   }
 
   if (isMongoConnected()) {
-    const doc = await UserModel.findOne({ email }).lean();
-    const user = cleanDoc<UserAccount>(doc as Record<string, unknown> | null);
-    if (!user || !verifyPassword(password, user.passwordHash)) {
-      res.status(401).json({ error: "Invalid email or password" });
+    const doc = await OtpModel.findOne({ email, purpose });
+    if (!doc) {
+      res.status(401).json({
+        error: "No verification code requested or code expired. Please resend.",
+      });
+      return;
+    }
+    if (doc.expiresAt < Date.now()) {
+      await OtpModel.deleteOne({ _id: doc._id });
+      res.status(401).json({ error: "Verification code expired. Please request a new one." });
+      return;
+    }
+    if (doc.attempts >= 5) {
+      await OtpModel.deleteOne({ _id: doc._id });
+      res.status(429).json({ error: "Too many invalid attempts. Request a new code." });
+      return;
+    }
+    if (!verifyOtpHash(email, purpose, otp, doc.codeHash)) {
+      doc.attempts += 1;
+      await doc.save();
+      res.status(401).json({ error: "Invalid verification code." });
+      return;
+    }
+    await OtpModel.deleteOne({ _id: doc._id });
+
+    if (purpose === "register") {
+      const name = body.name?.trim() || "";
+      if (!name) {
+        res.status(400).json({ error: "Full name is required to register" });
+        return;
+      }
+      const existing = await UserModel.findOne({ email }).lean();
+      if (existing) {
+        const user = cleanDoc<UserAccount>(existing as Record<string, unknown>)!;
+        const token = signUserToken({ id: user.id, email: user.email });
+        res.json({ token, user: sanitizeUser(user) });
+        return;
+      }
+      const created: UserAccount = {
+        id: `usr-${Date.now().toString(36)}`,
+        name,
+        company: body.company?.trim() || "",
+        email,
+        phone: body.phone?.trim() || "",
+        passwordHash: "",
+        role: "user",
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
+      const userDoc = await UserModel.create(created);
+      const token = signUserToken({ id: created.id, email: created.email });
+      res.status(201).json({
+        token,
+        user: sanitizeUser(cleanDoc<UserAccount>(userDoc.toObject())!),
+      });
+      return;
+    }
+
+    const userDoc = await UserModel.findOne({ email }).lean();
+    const user = cleanDoc<UserAccount>(userDoc as Record<string, unknown> | null);
+    if (!user) {
+      res.status(404).json({ error: "Account not found. Please register first." });
       return;
     }
     const token = signUserToken({ id: user.id, email: user.email });
@@ -401,10 +576,77 @@ app.post("/api/users/login", async (req, res) => {
     return;
   }
 
+  // JSON fallback
   const db = readDb();
+  const codes = db.otpCodes || [];
+  const idx = codes.findIndex(
+    (o) => o.email.toLowerCase() === email && o.purpose === purpose
+  );
+  if (idx === -1) {
+    res.status(401).json({
+      error: "No verification code requested or code expired. Please resend.",
+    });
+    return;
+  }
+  const record = codes[idx];
+  if (record.expiresAt < Date.now()) {
+    db.otpCodes = codes.filter((_, i) => i !== idx);
+    writeDb(db);
+    res.status(401).json({ error: "Verification code expired. Please request a new one." });
+    return;
+  }
+  if (record.attempts >= 5) {
+    db.otpCodes = codes.filter((_, i) => i !== idx);
+    writeDb(db);
+    res.status(429).json({ error: "Too many invalid attempts. Request a new code." });
+    return;
+  }
+  if (!verifyOtpHash(email, purpose, otp, record.codeHash)) {
+    codes[idx] = { ...record, attempts: record.attempts + 1 };
+    db.otpCodes = codes;
+    writeDb(db);
+    res.status(401).json({ error: "Invalid verification code." });
+    return;
+  }
+
+  db.otpCodes = codes.filter((_, i) => i !== idx);
+
+  if (purpose === "register") {
+    const name = body.name?.trim() || "";
+    if (!name) {
+      writeDb(db);
+      res.status(400).json({ error: "Full name is required to register" });
+      return;
+    }
+    const users = db.users || [];
+    const existing = users.find((u) => u.email.toLowerCase() === email);
+    if (existing) {
+      writeDb(db);
+      const token = signUserToken({ id: existing.id, email: existing.email });
+      res.json({ token, user: sanitizeUser(existing) });
+      return;
+    }
+    const created: UserAccount = {
+      id: `usr-${Date.now().toString(36)}`,
+      name,
+      company: body.company?.trim() || "",
+      email,
+      phone: body.phone?.trim() || "",
+      passwordHash: "",
+      role: "user",
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    db.users = [created, ...users];
+    writeDb(db);
+    const token = signUserToken({ id: created.id, email: created.email });
+    res.status(201).json({ token, user: sanitizeUser(created) });
+    return;
+  }
+
+  writeDb(db);
   const user = (db.users || []).find((u) => u.email.toLowerCase() === email);
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    res.status(401).json({ error: "Invalid email or password" });
+  if (!user) {
+    res.status(404).json({ error: "Account not found. Please register first." });
     return;
   }
   const token = signUserToken({ id: user.id, email: user.email });
@@ -491,12 +733,16 @@ app.post("/api/admin/uploads/technical-document", requireAdmin, async (req, res)
   }
 
   try {
+    const extMatch = fileName.match(/\.[A-Za-z0-9]+$/);
+    const ext = extMatch ? extMatch[0].toLowerCase() : "";
+    const base =
+      fileName.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "-") || "doc";
     const uploaded = await cloudinary.uploader.upload(document, {
       folder: process.env.CLOUDINARY_FOLDER
         ? `${process.env.CLOUDINARY_FOLDER}/technical-documents`
         : "nexolite/technical-documents",
       resource_type: "raw",
-      public_id: fileName.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "-"),
+      public_id: `${base}-${Date.now().toString(36)}${ext}`,
     });
     res.status(201).json({ url: uploaded.secure_url });
   } catch {
@@ -543,6 +789,7 @@ app.post("/api/admin/products", requireAdmin, async (req, res) => {
   const body = req.body as Omit<Product, "id">;
   const created: Product = {
     ...body,
+    category: (body.category || "Adhesives").trim(),
     id: `nx-${Date.now().toString(36)}`,
     images: body.images?.length
       ? body.images
@@ -648,20 +895,28 @@ app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
     description?: string;
     image?: string;
   };
+  const cleanName = name?.trim();
   const updates: Record<string, string> = {};
-  if (name !== undefined) updates.name = name;
+  if (cleanName !== undefined) updates.name = cleanName;
   if (description !== undefined) updates.description = description;
   if (image !== undefined) updates.image = image;
 
   if (isMongoConnected()) {
+    const existing = await CategoryModel.findOne({ id: req.params.id }).lean();
+    if (!existing) {
+      res.status(404).json({ error: "Category not found" });
+      return;
+    }
     const updated = await CategoryModel.findOneAndUpdate(
       { id: req.params.id },
       { $set: updates },
       { new: true }
     ).lean();
-    if (!updated) {
-      res.status(404).json({ error: "Category not found" });
-      return;
+    if (cleanName && (existing as { name?: string }).name !== cleanName) {
+      await ProductModel.updateMany(
+        { category: (existing as { name: string }).name },
+        { $set: { category: cleanName } }
+      );
     }
     res.json(cleanDoc(updated as Record<string, unknown>));
     return;
@@ -673,7 +928,13 @@ app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
     res.status(404).json({ error: "Category not found" });
     return;
   }
+  const previousName = db.categories[idx].name;
   db.categories[idx] = { ...db.categories[idx], ...updates };
+  if (cleanName && previousName !== cleanName) {
+    db.products = db.products.map((p) =>
+      p.category === previousName ? { ...p, category: cleanName } : p
+    );
+  }
   writeDb(db);
   res.json(db.categories[idx]);
 });
@@ -924,6 +1185,165 @@ app.delete("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
   db.blogs = (db.blogs || DEFAULT_BLOGS).filter((b) => b.id !== req.params.id);
   writeDb(db);
   res.json({ ok: true });
+});
+
+app.get("/api/admin/about-page", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.aboutPage) {
+      res.json({ ...DEFAULT_ABOUT_PAGE, ...cfg.aboutPage });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_ABOUT_PAGE, ...(db.aboutPage || {}) });
+});
+
+app.put("/api/admin/about-page", requireAdmin, async (req, res) => {
+  const incoming = req.body as Partial<AboutPageSettings>;
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.aboutPage = {
+        ...DEFAULT_ABOUT_PAGE,
+        ...(cfg.aboutPage || {}),
+        ...incoming,
+      };
+      cfg.markModified("aboutPage");
+      await cfg.save();
+      res.json(cfg.aboutPage);
+      return;
+    }
+  }
+
+  const db = readDb();
+  db.aboutPage = {
+    ...DEFAULT_ABOUT_PAGE,
+    ...(db.aboutPage || {}),
+    ...incoming,
+  };
+  writeDb(db);
+  res.json(db.aboutPage);
+});
+
+app.get("/api/admin/contact-page", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.contactPage) {
+      res.json({ ...DEFAULT_CONTACT_PAGE, ...cfg.contactPage });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_CONTACT_PAGE, ...(db.contactPage || {}) });
+});
+
+app.put("/api/admin/contact-page", requireAdmin, async (req, res) => {
+  const incoming = req.body as Partial<ContactPageSettings>;
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.contactPage = {
+        ...DEFAULT_CONTACT_PAGE,
+        ...(cfg.contactPage || {}),
+        ...incoming,
+      };
+      cfg.markModified("contactPage");
+      await cfg.save();
+      res.json(cfg.contactPage);
+      return;
+    }
+  }
+
+  const db = readDb();
+  db.contactPage = {
+    ...DEFAULT_CONTACT_PAGE,
+    ...(db.contactPage || {}),
+    ...incoming,
+  };
+  writeDb(db);
+  res.json(db.contactPage);
+});
+
+app.get("/api/admin/distributors", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.distributors) {
+      res.json({ ...DEFAULT_DISTRIBUTORS, ...cfg.distributors });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_DISTRIBUTORS, ...(db.distributors || {}) });
+});
+
+app.put("/api/admin/distributors", requireAdmin, async (req, res) => {
+  const incoming = req.body as Partial<DistributorSettings>;
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.distributors = {
+        ...DEFAULT_DISTRIBUTORS,
+        ...(cfg.distributors || {}),
+        ...incoming,
+      };
+      cfg.markModified("distributors");
+      await cfg.save();
+      res.json(cfg.distributors);
+      return;
+    }
+  }
+
+  const db = readDb();
+  db.distributors = {
+    ...DEFAULT_DISTRIBUTORS,
+    ...(db.distributors || {}),
+    ...incoming,
+  };
+  writeDb(db);
+  res.json(db.distributors);
+});
+
+app.get("/api/admin/home-sections", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" }).lean();
+    if (cfg?.homeSections) {
+      res.json({
+        ...DEFAULT_HOME_SECTIONS,
+        ...(cfg.homeSections as Partial<HomeSectionsSettings>),
+      });
+      return;
+    }
+  }
+  const db = readDb();
+  res.json({ ...DEFAULT_HOME_SECTIONS, ...(db.homeSections || {}) });
+});
+
+app.put("/api/admin/home-sections", requireAdmin, async (req, res) => {
+  const incoming = req.body as Partial<HomeSectionsSettings>;
+  if (isMongoConnected()) {
+    const cfg = await SiteConfigModel.findOne({ key: "default" });
+    if (cfg) {
+      cfg.homeSections = {
+        ...DEFAULT_HOME_SECTIONS,
+        ...(cfg.homeSections || {}),
+        ...incoming,
+      };
+      cfg.markModified("homeSections");
+      await cfg.save();
+      res.json(cfg.homeSections);
+      return;
+    }
+  }
+
+  const db = readDb();
+  db.homeSections = {
+    ...DEFAULT_HOME_SECTIONS,
+    ...(db.homeSections || {}),
+    ...incoming,
+  };
+  writeDb(db);
+  res.json(db.homeSections);
 });
 
 app.get("/api/admin/career-page", requireAdmin, async (_req, res) => {

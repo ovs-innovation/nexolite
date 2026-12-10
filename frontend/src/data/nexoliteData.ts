@@ -250,6 +250,457 @@ export const DEFAULT_CAREERS: JobOpening[] = [
   },
 ];
 
+export interface AboutPageSettings {
+  heroBadgePrefix: string;
+  heroTitle: string;
+  heroHighlight: string;
+  heroSuffix: string;
+  heroSubtitle: string;
+  heroBullets: string[];
+  heroImage: string;
+  heroCardEyebrow: string;
+  heroCardTitle: string;
+  metrics: {
+    value: number;
+    suffix: string;
+    decimals: number;
+    label: string;
+  }[];
+  storyPrimaryImage: string;
+  storySecondaryImage: string;
+  storyBadgeTitle: string;
+  storyBadgeDesc: string;
+  storyEyebrow: string;
+  storyHeading: string;
+  pillars: {
+    id: string;
+    label: string;
+    heading: string;
+    body: string;
+    bullets: string[];
+  }[];
+  certEyebrow: string;
+  certHeading: string;
+  certSubtitle: string;
+  certificates: {
+    code: string;
+    title: string;
+    desc: string;
+    image?: string;
+  }[];
+  benefitsEyebrow: string;
+  benefitsHeading: string;
+  benefits: {
+    title: string;
+    desc: string;
+  }[];
+  timelineEyebrow: string;
+  timelineHeading: string;
+  milestones: {
+    year: string;
+    badge: string;
+    title: string;
+    desc: string;
+  }[];
+  divisionsEyebrow: string;
+  divisionsHeading: string;
+  divisions: {
+    title: string;
+    eyebrow: string;
+    desc: string;
+    image: string;
+    href: string;
+  }[];
+  workflowEyebrow: string;
+  workflowHeading: string;
+  workflowSteps: {
+    step: string;
+    title: string;
+    desc: string;
+  }[];
+  ctaHeading: string;
+  ctaSubtitle: string;
+  ctaBannerImage: string;
+}
+
+export const DEFAULT_ABOUT_PAGE: AboutPageSettings = {
+  heroBadgePrefix: "About NEXOLITE",
+  heroTitle: "Engineering Traceability for",
+  heroHighlight: "Flight-Critical",
+  heroSuffix: "Supply.",
+  heroSubtitle:
+    "supplies certified aircraft engine spares, landing gear assemblies, hydraulic actuators, structural fasteners, and avionics rotables to commercial airlines and Part-145 MRO hangars.",
+  heroBullets: [
+    "FAA 8130-3 & EASA Form 1 dual-release traceability",
+    "24/7 AOG dispatch from Sonipat & New Delhi hubs",
+    "Direct B2B commercial quotes with verified lead times",
+  ],
+  heroImage: "/images/hero-aviation.jpg",
+  heroCardEyebrow: "MRO & Fleet Partner",
+  heroCardTitle: "Airbus • Boeing • CFM56 / LEAP",
+  metrics: [
+    {
+      value: 12500,
+      suffix: "+",
+      decimals: 0,
+      label: "Line & Base Maintenance SKUs",
+    },
+    {
+      value: 99.4,
+      suffix: "%",
+      decimals: 1,
+      label: "On-Time B2B Dispatch Accuracy",
+    },
+    {
+      value: 24,
+      suffix: "/7",
+      decimals: 0,
+      label: "Dedicated AOG Support Desk",
+    },
+    {
+      value: 100,
+      suffix: "%",
+      decimals: 0,
+      label: "Verified Tag & Trace Compliance",
+    },
+  ],
+  storyPrimaryImage: "/images/company-intro.jpg",
+  storySecondaryImage: "/images/industry-aviation.jpg",
+  storyBadgeTitle: "Dual-Release Ready",
+  storyBadgeDesc:
+    "Every shipment paired with verified paperwork for Part-145 receiving inspection.",
+  storyEyebrow: "Who We Are",
+  storyHeading: "Built for Aviation Procurement & Hangar Reliability",
+  pillars: [
+    {
+      id: "mission",
+      label: "Our Mission",
+      heading: "Zero-Compromise Readiness for Commercial Fleets & MROs",
+      body: "Grounded aircraft cost operators thousands every hour. NEXOLITE bridges the gap between certified OEM stockists and active Part-145 maintenance hangars—delivering verified airframe, engine, and avionics rotables with transparent lead times.",
+      bullets: [
+        "Single-point sourcing across engine, landing gear, hydraulics & avionics",
+        "Direct B2B commercial quoting tailored to maintenance schedules",
+        "Consistent inventory readiness from our Sonipat & New Delhi hubs",
+      ],
+    },
+    {
+      id: "quality",
+      label: "Quality & Traceability",
+      heading: "Full Paperwork Traceability on Every Release",
+      body: "Every serviceable, new, or overhauled component shipped by NEXOLITE undergoes strict incoming documentation review, part-number verification, and physical condition inspection before entering dispatch.",
+      bullets: [
+        "FAA 8130-3 & EASA Form 1 dual-release tags where applicable",
+        "OEM Certificate of Conformance (CoC) & back-to-birth trace archives",
+        "Batch-controlled shelf-life and ESD-safe packaging compliance",
+      ],
+    },
+    {
+      id: "aog",
+      label: "AOG Logistics",
+      heading: "24/7 AOG Desk Built for Urgent Turnarounds",
+      body: "When an Aircraft-on-Ground situation hits, standard procurement cycles are too slow. Our dedicated AOG desk coordinates rapid warehouse picking, customs-ready documentation, and priority courier routing worldwide.",
+      bullets: [
+        "Rapid quote turnaround within hours for urgent AOG requests",
+        "ATA Spec 300 & shock-protected packaging for sensitive rotables",
+        "Dedicated WhatsApp, phone, and email escalation channels",
+      ],
+    },
+  ],
+  certEyebrow: "Certifications & Traceability",
+  certHeading: "Audit-Ready Quality Standards",
+  certSubtitle:
+    "Built for Part-145 receiving inspections with transparent paperwork and batch verification on every shipment.",
+  certificates: [
+    {
+      code: "FAA 8130-3",
+      title: "Authorized Release Certificate",
+      desc: "Dual-release airworthiness approval tags provided for eligible rotable, engine, and avionics spares.",
+    },
+    {
+      code: "EASA FORM 1",
+      title: "European Aviation Traceability",
+      desc: "Full receiving-inspection paperwork matching Part-145 maintenance organization audit requirements.",
+    },
+    {
+      code: "AS9120 / ISO",
+      title: "Quality Management Alignment",
+      desc: "Structured lot tracking, shelf-life monitoring, and climate-controlled storage for aviation consumables.",
+    },
+    {
+      code: "OEM CoC",
+      title: "Back-to-Birth Documentation",
+      desc: "Manufacturer Certificates of Conformance and non-incident statements archived for every batch.",
+    },
+  ],
+  benefitsEyebrow: "Why Buy From NEXOLITE",
+  benefitsHeading: "Designed for Modern Aerospace & Fleet Procurement",
+  benefits: [
+    {
+      title: "Verified Airworthiness Trace",
+      desc: "Every part and consumable ships with checked release tags, lot numbers, and shelf-life clarity.",
+    },
+    {
+      title: "24/7 Priority AOG Dispatch",
+      desc: "Urgent line-maintenance requests receive immediate picking and same-day courier coordination.",
+    },
+    {
+      title: "Direct B2B Volume Pricing",
+      desc: "Transparent commercial quotes tailored to fleet contracts, MRO checks, and recurring orders.",
+    },
+    {
+      title: "One-Step Multi-SKU Sourcing",
+      desc: "Consolidate engine spares, brakes, sealants, and fasteners under a single accountable vendor.",
+    },
+    {
+      title: "ATA Spec 300 & ESD Packing",
+      desc: "Shock-protected, moisture-sealed, and static-safe packaging engineered for sensitive rotables.",
+    },
+    {
+      title: "Reliable Hub Fulfillment",
+      desc: "Fast regional and international shipping from our Sonipat Parts Division and New Delhi office.",
+    },
+  ],
+  timelineEyebrow: "Our Journey",
+  timelineHeading: "How NEXOLITE Grew Into a Trusted Supply Partner",
+  milestones: [
+    {
+      year: "2020",
+      badge: "Foundation",
+      title: "Incorporated in New Delhi",
+      desc: "Established TRUOMEGA AVIATION (INDIA) PRIVATE LIMITED with a focus on dependable aviation consumables and B2B procurement.",
+    },
+    {
+      year: "2022",
+      badge: "Expansion",
+      title: "Sonipat Parts & Tapes Division",
+      desc: "Launched our dedicated Sonipat, Haryana warehouse and automotive/aviation tapes division to scale stocked inventory and dispatch speed.",
+    },
+    {
+      year: "2024",
+      badge: "Traceability",
+      title: "Expanded Rotables & Dual-Release Line",
+      desc: "Added certified turbine spares, carbon brake assemblies, hydraulic actuators, and FAA 8130-3 / EASA Form 1 verified sourcing.",
+    },
+    {
+      year: "2026",
+      badge: "Digital Platform",
+      title: "NEXOLITE B2B Quote & AOG Desk",
+      desc: "Rolled out our unified digital catalog and 24/7 rapid RFQ platform serving 150+ airline, MRO, and industrial fleet teams.",
+    },
+  ],
+  divisionsEyebrow: "Core Inventory Divisions",
+  divisionsHeading: "What We Supply Across the Airframe",
+  divisions: [
+    {
+      title: "Engine & Propulsion Spares",
+      eyebrow: "CFM56 / LEAP / GE / PW",
+      desc: "High-pressure turbine blades, fuel nozzles, igniters, and APU starter assemblies.",
+      image: "/images/prod-turbine-blade.jpg",
+      href: "/products?category=Engine%20%26%20Propulsion%20Parts",
+    },
+    {
+      title: "Landing Gear & Brakes",
+      eyebrow: "AIRBUS & BOEING FLEETS",
+      desc: "Carbon multi-disc brake stacks, torque links, wheel bearings, and retraction actuators.",
+      image: "/images/prod-carbon-brake.jpg",
+      href: "/products?category=Landing%20Gear%20%26%20Brakes",
+    },
+    {
+      title: "Hydraulics & Actuation",
+      eyebrow: "3000–5000 PSI SYSTEMS",
+      desc: "Axial piston hydraulic actuators, servo valves, reservoirs, and high-pressure manifolds.",
+      image: "/images/prod-hydraulic-actuator.jpg",
+      href: "/products?category=Hydraulics%20%26%20Actuators",
+    },
+    {
+      title: "Avionics & Fasteners",
+      eyebrow: "SENSORS & STRUCTURAL",
+      desc: "Heated pitot-static probes, air data modules, and NAS/MS titanium structural fasteners.",
+      image: "/images/prod-pitot-probe.jpg",
+      href: "/products?category=Avionics%20%26%20Sensors",
+    },
+  ],
+  workflowEyebrow: "Procurement Workflow",
+  workflowHeading: "From Part Number Enquiry to Hangar Delivery",
+  workflowSteps: [
+    {
+      step: "01",
+      title: "Part Identification",
+      desc: "Share your required P/N, alternate numbers, or aircraft platform for immediate cross-reference.",
+    },
+    {
+      step: "02",
+      title: "Trace & Tag Verification",
+      desc: "We verify FAA 8130-3, EASA Form 1, or OEM CoC documentation and shelf-life status upfront.",
+    },
+    {
+      step: "03",
+      title: "Commercial Quotation",
+      desc: "Receive clear unit pricing, condition codes (NE / OH / SV), MOQ, and dispatch timelines.",
+    },
+    {
+      step: "04",
+      title: "Priority Dispatch",
+      desc: "Parts are packed to ATA / ESD standards and shipped from our India hubs to your hangar.",
+    },
+  ],
+  ctaHeading: "Need Urgent Aircraft Spares or Fleet Quotes?",
+  ctaSubtitle:
+    "Connect directly with our Sonipat Parts Division or New Delhi corporate office for immediate pricing, trace verification, and AOG dispatch.",
+  ctaBannerImage: "/images/enquiry-banner.jpg",
+};
+
+export interface ContactPageSettings {
+  heroBadge: string;
+  heroTitle: string;
+  heroHighlight: string;
+  heroSubtitle: string;
+  heroBadges: string[];
+  officeHoursText: string;
+  formEyebrow: string;
+  formHeading: string;
+  highlights: {
+    title: string;
+    desc: string;
+  }[];
+  faqEyebrow: string;
+  faqHeading: string;
+  faqs: {
+    q: string;
+    a: string;
+  }[];
+}
+
+export const DEFAULT_CONTACT_PAGE: ContactPageSettings = {
+  heroBadge: "24/7 AOG Desk & Commercial RFQ",
+  heroTitle: "Direct Line to Certified",
+  heroHighlight: "Aerospace Supply.",
+  heroSubtitle:
+    "Submit part numbers for rapid pricing, verify FAA 8130-3 / EASA Form 1 tag availability, or escalate an urgent AOG requirement directly to our team.",
+  heroBadges: [
+    "Rapid AOG Turnaround",
+    "FAA 8130-3 & EASA Form 1 Trace",
+    "Direct WhatsApp & Phone Desk",
+  ],
+  officeHoursText: "Mon – Sat: 8:00 AM – 8:00 PM IST • 24/7 AOG Priority",
+  formEyebrow: "Submit Request",
+  formHeading: "Parts RFQ & General Enquiry",
+  highlights: [
+    {
+      title: "Verified Tag & Trace",
+      desc: "Every quotation clearly confirms condition codes and FAA 8130-3 / EASA Form 1 availability upfront.",
+    },
+    {
+      title: "Fast BOM Quoting",
+      desc: "Send multi-line procurement lists for consolidated pricing and scheduled dispatch planning.",
+    },
+    {
+      title: "Global Courier Ready",
+      desc: "ATA Spec 300 and ESD-safe packing from our Sonipat & New Delhi warehouses to your hangar.",
+    },
+  ],
+  faqEyebrow: "Common Questions",
+  faqHeading: "Procurement & Dispatch FAQs",
+  faqs: [
+    {
+      q: "How fast do you respond to AOG & urgent part requests?",
+      a: "Urgent AOG enquiries submitted via our priority toggle, phone, or WhatsApp desk are reviewed immediately by our duty team, with availability and dispatch options shared within hours.",
+    },
+    {
+      q: "What traceability documentation is included with shipments?",
+      a: "Depending on part condition (NE, OH, SV), shipments include FAA 8130-3, EASA Form 1, OEM Certificate of Conformance (CoC), or back-to-birth trace logs.",
+    },
+    {
+      q: "Can we submit a multi-line Bill of Materials (BOM)?",
+      a: "Yes. Paste your part numbers, quantities, and target aircraft platform in the RFQ form or email our sales desk directly for a consolidated line-item quotation.",
+    },
+    {
+      q: "Where do you dispatch orders from?",
+      a: "Orders are picked, inspected, and packed to ATA Spec 300 / ESD standards from our Sonipat Aviation Parts Division and New Delhi hubs for domestic and international delivery.",
+    },
+  ],
+};
+
+export interface DistributorItem {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  active: boolean;
+}
+
+export interface DistributorSettings {
+  headingPrefix: string;
+  headingHighlight: string;
+  items: DistributorItem[];
+}
+
+export const DEFAULT_DISTRIBUTORS: DistributorSettings = {
+  headingPrefix: "Authorized",
+  headingHighlight: "Distributors",
+  items: [
+    { id: "airbus", name: "Airbus", logoUrl: "", active: true },
+    { id: "boeing", name: "Boeing", logoUrl: "", active: true },
+    { id: "ppg", name: "PPG Aerospace", logoUrl: "", active: true },
+    { id: "3m", name: "3M", logoUrl: "", active: true },
+    { id: "ge", name: "GE Aerospace", logoUrl: "", active: true },
+    { id: "pw", name: "Pratt & Whitney", logoUrl: "", active: true },
+    { id: "cfm", name: "CFM International", logoUrl: "", active: true },
+    { id: "rolls", name: "Rolls-Royce", logoUrl: "", active: true },
+  ],
+};
+
+export interface HomeSectionsSettings {
+  achievementsPrefix: string;
+  achievementsHighlight: string;
+  achievements: {
+    target: number;
+    suffix: string;
+    label: string;
+  }[];
+  testimonialsPrefix: string;
+  testimonialsHighlight: string;
+  testimonialsBackgroundImage: string;
+  testimonials: {
+    name: string;
+    company: string;
+    quote: string;
+  }[];
+}
+
+export const DEFAULT_HOME_SECTIONS: HomeSectionsSettings = {
+  achievementsPrefix: "Achieve",
+  achievementsHighlight: "ments",
+  achievements: [
+    { target: 8, suffix: "+", label: "Years in Business" },
+    { target: 98, suffix: "%", label: "Customer Satisfaction" },
+    { target: 150, suffix: "+", label: "Customers" },
+    { target: 40, suffix: "+", label: "Global supplier base" },
+  ],
+  testimonialsPrefix: "Testi",
+  testimonialsHighlight: "monials",
+  testimonialsBackgroundImage: "/images/industry-aviation.jpg",
+  testimonials: [
+    {
+      name: "Rajesh Kulkarni",
+      company: "SkyLine MRO Services",
+      quote:
+        "NEXOLITE has streamlined our AOG consumables and rotable sourcing. Their FAA 8130-3 paperwork verification saves our receiving team hours every week.",
+    },
+    {
+      name: "Ananya Deshmukh",
+      company: "AeroFleet India",
+      quote:
+        "Consistent stock availability from their Sonipat hub and transparent lead times. Whenever we escalate an urgent requirement, their team responds immediately.",
+    },
+    {
+      name: "Vikramaditya Nair",
+      company: "Horizon Aviation",
+      quote:
+        "Dependable partner for aerospace sealants, brake assemblies, and hydraulic spares. Every batch arrives well-packed with complete trace documentation.",
+    },
+  ],
+};
+
 export interface BrandSettings {
   companyName: string;
   contactPerson?: string;
@@ -269,7 +720,7 @@ export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
   lightLogoUrl: "/images/logo-light.png",
   darkLogoUrl: "/images/logo-dark.png",
   tagline: "Where Expertise Meets Agility",
-  contactEmail: "sales@nexolite.in",
+  contactEmail: "helpdesk.nexolite@gmail.com",
   contactPhone: "9667964666",
   whatsapp: "9667964666",
   address: "NEXOLITE AVIATION PARTS DIVISION, SONIPAT, HARYANA, INDIA - 131001",
@@ -279,10 +730,18 @@ export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
 
 export const PRODUCT_CATEGORIES = [
   "All",
-  "Engine & Propulsion Parts",
-  "Landing Gear & Hydraulics",
-  "Airframe & Fasteners",
-  "Avionics & Rotables",
+  "Adhesives",
+  "Coatings",
+  "Mechanical Items",
+  "Cleaners",
+  "Lubricants",
+  "Mechanical Expendables",
+  "Tapes",
+  "NDT Chemicals",
+  "Oils",
+  "Paints",
+  "Greases",
+  "Sealants",
 ] as const;
 
 export const CATEGORY_CARDS: CategoryInfo[] = [
@@ -318,7 +777,7 @@ export const CATEGORY_CARDS: CategoryInfo[] = [
   },
   {
     id: "mechanical-consumables",
-    name: "Mechanical Consumables",
+    name: "Mechanical Expendables",
     description: "MS/NAS fasteners, safety wire, and airframe hardware.",
     image: "/images/prod-titanium-fasteners.jpg",
   },
@@ -366,7 +825,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: "NX-ENG-780T",
     name: "High-Pressure Turbine Blade Set (HPT Stage 1)",
     brand: "NEXOLITE",
-    category: "Engine & Propulsion Parts",
+    category: "Mechanical Items",
     image: "/images/prod-turbine-blade.jpg",
     shortDescription:
       "Single-crystal nickel superalloy HPT Stage-1 blades with thermal barrier coating for narrow-body turbofan engines.",
@@ -394,7 +853,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: "NX-LGD-410C",
     name: "Carbon Multi-Disc Aircraft Brake Assembly",
     brand: "NEXOLITE",
-    category: "Landing Gear & Hydraulics",
+    category: "Mechanical Items",
     image: "/images/prod-carbon-brake.jpg",
     shortDescription:
       "High-energy carbon-carbon brake stack engineered for rapid thermal dissipation and extended landing cycles.",
@@ -422,7 +881,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: "NX-HYD-3000P",
     name: "3000 PSI Axial Piston Hydraulic Actuator",
     brand: "NEXOLITE",
-    category: "Landing Gear & Hydraulics",
+    category: "Mechanical Items",
     image: "/images/prod-hydraulic-actuator.jpg",
     shortDescription:
       "Precision flight-control and landing gear hydraulic actuator built to withstand high-frequency pressure cycling.",
@@ -450,7 +909,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: "NX-AFR-920TI",
     name: "NAS/MS Titanium Structural Fastener Kit",
     brand: "NEXOLITE",
-    category: "Airframe & Fasteners",
+    category: "Mechanical Expendables",
     image: "/images/prod-titanium-fasteners.jpg",
     shortDescription:
       "Certified Ti-6Al-4V aerospace structural bolts, hi-lok pins, self-locking nuts, and shear rivets for airframe assembly.",
@@ -478,7 +937,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: "NX-AVN-520P",
     name: "Heated Pitot-Static Air Data Probe",
     brand: "NEXOLITE",
-    category: "Avionics & Rotables",
+    category: "Mechanical Items",
     image: "/images/prod-pitot-probe.jpg",
     shortDescription:
       "Anti-ice electrically heated pitot-static sensor delivering accurate airspeed and altitude readings in all weather.",
@@ -506,7 +965,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: "NX-ENG-240APU",
     name: "APU Starter-Generator & Igniter Module",
     brand: "NEXOLITE",
-    category: "Engine & Propulsion Parts",
+    category: "Mechanical Items",
     image: "/images/prod-apu-starter.jpg",
     shortDescription:
       "High-reliability auxiliary power unit starter-generator and dual-channel igniter assembly for rapid gate turnarounds.",

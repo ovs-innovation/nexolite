@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  Award,
   BookOpen,
   Box,
   Briefcase,
@@ -22,11 +23,13 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Trash2,
   Users,
   X,
 } from "lucide-react";
 import {
+  AboutPageSettings,
   API_URL,
   apiFetch,
   BlogPost,
@@ -34,18 +37,29 @@ import {
   CareerPageSettings,
   CategoryInfo,
   clearToken,
+  ContactPageSettings,
+  DistributorSettings,
   Enquiry,
   getToken,
   HeroSlide,
+  HomeSectionsSettings,
   JobOpening,
   Product,
   RegisteredUser,
   setToken,
 } from "./api";
+import { AboutPageEditor } from "./AboutPageEditor";
+import { ContactPageEditor } from "./ContactPageEditor";
+import { DistributorsEditor } from "./DistributorsEditor";
+import { HomeSectionsEditor } from "./HomeSectionsEditor";
 
 type AdminTab =
   | "dashboard"
   | "hero"
+  | "distributors"
+  | "homeSections"
+  | "about"
+  | "contact"
   | "products"
   | "categories"
   | "blogs"
@@ -156,6 +170,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [productSearch, setProductSearch] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState("All");
   const [enquirySearch, setEnquirySearch] = useState("");
   const [enquiryStatusFilter, setEnquiryStatusFilter] = useState<
     "All" | Enquiry["status"]
@@ -177,6 +192,22 @@ export default function App() {
   const [users, setUsers] = useState<RegisteredUser[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<RegisteredUser | null>(null);
+  const [aboutPage, setAboutPage] = useState<AboutPageSettings | null>(null);
+  const [aboutSaving, setAboutSaving] = useState(false);
+  const [aboutSavedNotice, setAboutSavedNotice] = useState("");
+  const [contactPage, setContactPage] = useState<ContactPageSettings | null>(
+    null,
+  );
+  const [contactSaving, setContactSaving] = useState(false);
+  const [contactSavedNotice, setContactSavedNotice] = useState("");
+  const [distributors, setDistributors] =
+    useState<DistributorSettings | null>(null);
+  const [distSaving, setDistSaving] = useState(false);
+  const [distSavedNotice, setDistSavedNotice] = useState("");
+  const [homeSections, setHomeSections] =
+    useState<HomeSectionsSettings | null>(null);
+  const [homeSaving, setHomeSaving] = useState(false);
+  const [homeSavedNotice, setHomeSavedNotice] = useState("");
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(
     null,
   );
@@ -220,7 +251,7 @@ export default function App() {
   const [pSku, setPSku] = useState("");
   const [pName, setPName] = useState("");
   const [pBrand, setPBrand] = useState("NEXOLITE");
-  const [pCategory, setPCategory] = useState("Engine & Propulsion Parts");
+  const [pCategory, setPCategory] = useState("Adhesives");
   const [pIndustry, setPIndustry] =
     useState<ProductIndustry>("All Aircraft");
   const [pPrice, setPPrice] = useState("");
@@ -279,6 +310,10 @@ export default function App() {
         careersRes,
         careerPageRes,
         usersRes,
+        aboutPageRes,
+        contactPageRes,
+        distRes,
+        homeSectionsRes,
       ] = await Promise.all([
         apiFetch<Product[]>("/api/admin/products"),
         apiFetch<CategoryInfo[]>("/api/categories"),
@@ -290,6 +325,10 @@ export default function App() {
         apiFetch<JobOpening[]>("/api/admin/careers"),
         apiFetch<CareerPageSettings>("/api/admin/career-page"),
         apiFetch<RegisteredUser[]>("/api/admin/users"),
+        apiFetch<AboutPageSettings>("/api/admin/about-page"),
+        apiFetch<ContactPageSettings>("/api/admin/contact-page"),
+        apiFetch<DistributorSettings>("/api/admin/distributors"),
+        apiFetch<HomeSectionsSettings>("/api/admin/home-sections"),
       ]);
       setProducts(prods);
       setCategories(cats);
@@ -301,10 +340,102 @@ export default function App() {
       setCareers(careersRes);
       setCareerPage(careerPageRes);
       setUsers(usersRes);
+      setAboutPage(aboutPageRes);
+      setContactPage(contactPageRes);
+      setDistributors(distRes);
+      setHomeSections(homeSectionsRes);
     } catch {
       setAuthToken(null);
     } finally {
       setLoadingData(false);
+    }
+  };
+
+  const handleSaveAboutPage = async () => {
+    if (!aboutPage) return;
+    setAboutSaving(true);
+    try {
+      const cleaned: AboutPageSettings = {
+        ...aboutPage,
+        heroBullets: aboutPage.heroBullets.map((b) => b.trim()).filter(Boolean),
+        pillars: aboutPage.pillars.map((p) => ({
+          ...p,
+          bullets: p.bullets.map((b) => b.trim()).filter(Boolean),
+        })),
+      };
+      const updated = await apiFetch<AboutPageSettings>(
+        "/api/admin/about-page",
+        {
+          method: "PUT",
+          body: JSON.stringify(cleaned),
+        },
+      );
+      setAboutPage(updated);
+      setAboutSavedNotice("Saved to website!");
+      setTimeout(() => setAboutSavedNotice(""), 3000);
+    } finally {
+      setAboutSaving(false);
+    }
+  };
+
+  const handleSaveContactPage = async () => {
+    if (!contactPage) return;
+    setContactSaving(true);
+    try {
+      const cleaned: ContactPageSettings = {
+        ...contactPage,
+        heroBadges: contactPage.heroBadges.map((b) => b.trim()).filter(Boolean),
+      };
+      const updated = await apiFetch<ContactPageSettings>(
+        "/api/admin/contact-page",
+        {
+          method: "PUT",
+          body: JSON.stringify(cleaned),
+        },
+      );
+      setContactPage(updated);
+      setContactSavedNotice("Saved to website!");
+      setTimeout(() => setContactSavedNotice(""), 3000);
+    } finally {
+      setContactSaving(false);
+    }
+  };
+
+  const handleSaveDistributors = async () => {
+    if (!distributors) return;
+    setDistSaving(true);
+    try {
+      const updated = await apiFetch<DistributorSettings>(
+        "/api/admin/distributors",
+        {
+          method: "PUT",
+          body: JSON.stringify(distributors),
+        },
+      );
+      setDistributors(updated);
+      setDistSavedNotice("Saved to website!");
+      setTimeout(() => setDistSavedNotice(""), 3000);
+    } finally {
+      setDistSaving(false);
+    }
+  };
+
+  const handleSaveHomeSections = async () => {
+    if (!homeSections) return;
+    setHomeSaving(true);
+    try {
+      const updated = await apiFetch<HomeSectionsSettings>(
+        "/api/admin/home-sections",
+        {
+          method: "PUT",
+          body: JSON.stringify(homeSections),
+        },
+      );
+      setHomeSections(updated);
+      setHomeSavedNotice("Saved to website!");
+      setTimeout(() => setHomeSavedNotice(""), 3000);
+    } finally {
+      setHomeSaving(false);
     }
   };
 
@@ -357,7 +488,7 @@ export default function App() {
     setPSku("");
     setPName("");
     setPBrand(brands[0] || "NEXOLITE");
-    setPCategory(categories[0]?.name || "Engine & Propulsion Parts");
+    setPCategory(categories[0]?.name || "Adhesives");
     setPIndustry("All Aircraft");
     setPPrice("");
     setPMoq("1 unit");
@@ -1117,6 +1248,11 @@ export default function App() {
   const featuredProducts = products.filter((p) => p.featured).length;
   const newEnquiries = enquiries.filter((e) => e.status === "New").length;
   const filteredProducts = products.filter((p) => {
+    const matchesCat =
+      productCategoryFilter === "All" ||
+      (p.category || "").trim().toLowerCase() ===
+        productCategoryFilter.trim().toLowerCase();
+    if (!matchesCat) return false;
     const q = productSearch.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -1134,6 +1270,10 @@ export default function App() {
   }[] = [
     { id: "dashboard", label: "Home", icon: LayoutDashboard },
     { id: "hero", label: "Hero Slider", icon: Images },
+    { id: "distributors", label: "Brands", icon: Award },
+    { id: "homeSections", label: "Home Sections", icon: Sparkles },
+    { id: "about", label: "About Page", icon: FileText },
+    { id: "contact", label: "Contact Page", icon: Phone },
     { id: "products", label: "Products", icon: Box },
     { id: "categories", label: "Categories", icon: FolderTree },
     { id: "blogs", label: "Blogs", icon: BookOpen },
@@ -1600,6 +1740,14 @@ export default function App() {
                       onChange={(e) => setPCategory(e.target.value)}
                       className="admin-input"
                     >
+                      {pCategory &&
+                      !categories.some(
+                        (c) =>
+                          c.name.trim().toLowerCase() ===
+                          pCategory.trim().toLowerCase(),
+                      ) ? (
+                        <option value={pCategory}>{pCategory} (Current)</option>
+                      ) : null}
                       {categories.map((c) => (
                         <option key={c.id} value={c.name}>
                           {c.name}
@@ -1836,13 +1984,26 @@ export default function App() {
             )}
 
             <div className="rounded-2xl border border-[#E2E5EC] bg-white overflow-hidden">
-              <div className="border-b border-[#E2E5EC] px-4 py-3">
+              <div className="border-b border-[#E2E5EC] px-4 py-3 flex flex-col sm:flex-row gap-3">
                 <input
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Search..."
-                  className="admin-input"
+                  placeholder="Search SKU, name, or category..."
+                  className="admin-input flex-1"
                 />
+                <select
+                  value={productCategoryFilter}
+                  onChange={(e) => setProductCategoryFilter(e.target.value)}
+                  className="admin-input sm:w-60"
+                  aria-label="Filter products by category"
+                >
+                  <option value="All">All Categories</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
               {filteredProducts.length === 0 ? (
                 <div className="p-4">
@@ -3258,6 +3419,47 @@ export default function App() {
               );
             })()}
           </div>
+        )}
+
+        {activeTab === "about" && aboutPage && (
+          <AboutPageEditor
+            value={aboutPage}
+            onChange={setAboutPage}
+            onSave={handleSaveAboutPage}
+            saving={aboutSaving}
+            savedNotice={aboutSavedNotice}
+          />
+        )}
+
+        {activeTab === "contact" && contactPage && (
+          <ContactPageEditor
+            value={contactPage}
+            onChange={setContactPage}
+            onSave={handleSaveContactPage}
+            saving={contactSaving}
+            savedNotice={contactSavedNotice}
+            onOpenWebsiteSettings={() => goToTab("website")}
+          />
+        )}
+
+        {activeTab === "distributors" && distributors && (
+          <DistributorsEditor
+            value={distributors}
+            onChange={setDistributors}
+            onSave={handleSaveDistributors}
+            saving={distSaving}
+            savedNotice={distSavedNotice}
+          />
+        )}
+
+        {activeTab === "homeSections" && homeSections && (
+          <HomeSectionsEditor
+            value={homeSections}
+            onChange={setHomeSections}
+            onSave={handleSaveHomeSections}
+            saving={homeSaving}
+            savedNotice={homeSavedNotice}
+          />
         )}
 
         {activeTab === "website" && brandSettings && (

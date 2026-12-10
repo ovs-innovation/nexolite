@@ -1,19 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   Building2,
   CheckCircle2,
   ClipboardList,
-  Eye,
-  EyeOff,
-  Lock,
+  KeyRound,
   LogIn,
   LogOut,
   Mail,
   Phone,
+  RefreshCw,
   ShieldCheck,
   User,
   UserPlus,
@@ -37,48 +36,82 @@ export function AuthPortal({
     brand,
     user,
     authReady,
-    loginUser,
-    registerUser,
+    requestUserOtp,
+    verifyUserOtp,
     logoutUser,
     setQuoteDrawerOpen,
   } = useBrand();
 
   const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [showPassword, setShowPassword] = useState(false);
 
-  // Login fields
+  // Login fields (Email OTP)
   const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [loginOtp, setLoginOtp] = useState("");
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
 
-  // Register fields
+  // Register fields (Email OTP)
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [registerOtp, setRegisterOtp] = useState("");
+  const [registerOtpSent, setRegisterOtpSent] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [enquiryNotice, setEnquiryNotice] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "enquiry") {
+      setEnquiryNotice(true);
+    }
+  }, []);
 
   const switchMode = (next: "login" | "register") => {
     setMode(next);
     setError("");
-    setShowPassword(false);
+    setInfo("");
+    setLoginOtpSent(false);
+    setLoginOtp("");
+    setRegisterOtpSent(false);
+    setRegisterOtp("");
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!loginEmail.trim() || !loginPassword) {
-      setError("Please enter your email and password.");
+    setInfo("");
+    if (!loginEmail.trim()) {
+      setError("Please enter your registered email address.");
       return;
     }
+
     setSubmitting(true);
     try {
-      await loginUser(loginEmail.trim(), loginPassword);
-      setLoginPassword("");
-      redirectAfterAuth();
+      if (!loginOtpSent) {
+        const res = await requestUserOtp({
+          email: loginEmail.trim(),
+          purpose: "login",
+        });
+        setLoginOtpSent(true);
+        setInfo(res.message);
+      } else {
+        if (loginOtp.trim().length !== 6) {
+          setError("Please enter the 6-digit OTP sent to your email.");
+          setSubmitting(false);
+          return;
+        }
+        await verifyUserOtp({
+          email: loginEmail.trim(),
+          otp: loginOtp.trim(),
+          purpose: "login",
+        });
+        setLoginOtp("");
+        redirectAfterAuth();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in");
     } finally {
@@ -89,36 +122,60 @@ export function AuthPortal({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!name.trim() || !email.trim() || !password) {
-      setError("Full name, email, and password are required.");
+    setInfo("");
+    if (!name.trim() || !email.trim()) {
+      setError("Full name and email address are required.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
+
     setSubmitting(true);
     try {
-      await registerUser({
-        name: name.trim(),
-        company: company.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        password,
-      });
-      setPassword("");
-      setConfirmPassword("");
-      redirectAfterAuth();
+      if (!registerOtpSent) {
+        const res = await requestUserOtp({
+          email: email.trim(),
+          purpose: "register",
+        });
+        setRegisterOtpSent(true);
+        setInfo(res.message);
+      } else {
+        if (registerOtp.trim().length !== 6) {
+          setError("Please enter the 6-digit OTP sent to your email.");
+          setSubmitting(false);
+          return;
+        }
+        await verifyUserOtp({
+          email: email.trim(),
+          otp: registerOtp.trim(),
+          purpose: "register",
+          name: name.trim(),
+          company: company.trim(),
+          phone: phone.trim(),
+        });
+        setRegisterOtp("");
+        redirectAfterAuth();
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to create account"
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async (purpose: "login" | "register") => {
+    const targetEmail = (purpose === "login" ? loginEmail : email).trim();
+    if (!targetEmail) return;
+    setError("");
+    setInfo("");
+    setResending(true);
+    try {
+      const res = await requestUserOtp({ email: targetEmail, purpose });
+      setInfo(res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to resend OTP");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -291,63 +348,113 @@ export function AuthPortal({
                   </button>
                 </div>
 
+                {enquiryNotice ? (
+                  <div className="mb-5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-xs sm:text-sm font-medium text-[#C2410C]">
+                    Sign in or create a buyer account to finish sending your
+                    enquiry.
+                  </div>
+                ) : null}
+
                 {error ? (
                   <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm font-medium text-red-700">
                     {error}
                   </div>
                 ) : null}
 
+                {info ? (
+                  <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-medium text-emerald-700">
+                    {info}
+                  </div>
+                ) : null}
+
                 {mode === "login" ? (
                   <form onSubmit={handleLoginSubmit} className="space-y-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#4E535E] mb-1.5">
-                        Email Address *
-                      </label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-semibold text-[#4E535E]">
+                          Email Address *
+                        </label>
+                        {loginOtpSent ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLoginOtpSent(false);
+                              setLoginOtp("");
+                              setError("");
+                              setInfo("");
+                            }}
+                            className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                          >
+                            Change email
+                          </button>
+                        ) : null}
+                      </div>
                       <div className="relative">
                         <Mail className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="email"
                           required
+                          readOnly={loginOtpSent}
                           autoComplete="email"
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           placeholder="procurement@company.com"
-                          className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                          className={`w-full rounded-xl border border-black/[0.12] pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none ${
+                            loginOtpSent
+                              ? "bg-[#F4F5F7] text-[#4E535E]"
+                              : "bg-[#F4F5F7]/50 focus:bg-white"
+                          }`}
                         />
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-[#4E535E] mb-1.5">
-                        Password *
-                      </label>
-                      <div className="relative">
-                        <Lock className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          required
-                          autoComplete="current-password"
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          placeholder="Enter your password"
-                          className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-11 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((v) => !v)}
-                          aria-label={
-                            showPassword ? "Hide password" : "Show password"
-                          }
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7C828E] hover:text-[#111317] cursor-pointer"
-                        >
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
+                    {loginOtpSent ? (
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="block text-xs font-semibold text-[#4E535E]">
+                            6-Digit Email OTP *
+                          </label>
+                          <button
+                            type="button"
+                            disabled={resending}
+                            onClick={() => handleResendOtp("login")}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#EA580C] hover:underline disabled:opacity-60 cursor-pointer"
+                          >
+                            <RefreshCw
+                              className={`h-3 w-3 ${resending ? "animate-spin" : ""}`}
+                            />
+                            <span>
+                              {resending ? "Sending..." : "Resend OTP"}
+                            </span>
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <KeyRound className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
+                            required
+                            autoFocus
+                            autoComplete="one-time-code"
+                            value={loginOtp}
+                            onChange={(e) =>
+                              setLoginOtp(
+                                e.target.value.replace(/\D/g, "").slice(0, 6)
+                              )
+                            }
+                            placeholder="Enter 6-digit OTP"
+                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm font-mono tracking-[0.25em] text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                          />
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <p className="text-xs text-[#7C828E]">
+                        We will send a one-time 6-digit verification code to
+                        your email. No password needed.
+                      </p>
+                    )}
 
                     <button
                       type="submit"
@@ -355,7 +462,15 @@ export function AuthPortal({
                       className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] px-6 py-3 text-sm font-semibold text-white transition-colors disabled:opacity-60 cursor-pointer"
                     >
                       <LogIn className="h-4 w-4" />
-                      <span>{submitting ? "Signing in..." : "Sign In"}</span>
+                      <span>
+                        {submitting
+                          ? loginOtpSent
+                            ? "Verifying OTP..."
+                            : "Sending OTP..."
+                          : loginOtpSent
+                            ? "Verify & Sign In"
+                            : "Send OTP to Email"}
+                      </span>
                     </button>
 
                     <p className="text-center text-xs text-[#7C828E] pt-2">
@@ -381,11 +496,16 @@ export function AuthPortal({
                           <input
                             type="text"
                             required
+                            readOnly={registerOtpSent}
                             autoComplete="name"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Rajesh Verma"
-                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                            className={`w-full rounded-xl border border-black/[0.12] pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none ${
+                              registerOtpSent
+                                ? "bg-[#F4F5F7] text-[#4E535E]"
+                                : "bg-[#F4F5F7]/50 focus:bg-white"
+                            }`}
                           />
                         </div>
                       </div>
@@ -397,11 +517,16 @@ export function AuthPortal({
                           <Building2 className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="text"
+                            readOnly={registerOtpSent}
                             autoComplete="organization"
                             value={company}
                             onChange={(e) => setCompany(e.target.value)}
                             placeholder="Organization name"
-                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                            className={`w-full rounded-xl border border-black/[0.12] pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none ${
+                              registerOtpSent
+                                ? "bg-[#F4F5F7] text-[#4E535E]"
+                                : "bg-[#F4F5F7]/50 focus:bg-white"
+                            }`}
                           />
                         </div>
                       </div>
@@ -409,19 +534,40 @@ export function AuthPortal({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-[#4E535E] mb-1.5">
-                          Work Email *
-                        </label>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="block text-xs font-semibold text-[#4E535E]">
+                            Work Email *
+                          </label>
+                          {registerOtpSent ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRegisterOtpSent(false);
+                                setRegisterOtp("");
+                                setError("");
+                                setInfo("");
+                              }}
+                              className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                            >
+                              Edit details
+                            </button>
+                          ) : null}
+                        </div>
                         <div className="relative">
                           <Mail className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="email"
                             required
+                            readOnly={registerOtpSent}
                             autoComplete="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@company.com"
-                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                            className={`w-full rounded-xl border border-black/[0.12] pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none ${
+                              registerOtpSent
+                                ? "bg-[#F4F5F7] text-[#4E535E]"
+                                : "bg-[#F4F5F7]/50 focus:bg-white"
+                            }`}
                           />
                         </div>
                       </div>
@@ -433,68 +579,68 @@ export function AuthPortal({
                           <Phone className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="tel"
+                            readOnly={registerOtpSent}
                             autoComplete="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             placeholder="+91 ..."
-                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                            className={`w-full rounded-xl border border-black/[0.12] pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none ${
+                              registerOtpSent
+                                ? "bg-[#F4F5F7] text-[#4E535E]"
+                                : "bg-[#F4F5F7]/50 focus:bg-white"
+                            }`}
                           />
                         </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {registerOtpSent ? (
                       <div>
-                        <label className="block text-xs font-semibold text-[#4E535E] mb-1.5">
-                          Password * (min. 6 characters)
-                        </label>
-                        <div className="relative">
-                          <Lock className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                          <input
-                            type={showPassword ? "text" : "password"}
-                            required
-                            minLength={6}
-                            autoComplete="new-password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Create password"
-                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-11 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
-                          />
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="block text-xs font-semibold text-[#4E535E]">
+                            6-Digit Email OTP *
+                          </label>
                           <button
                             type="button"
-                            onClick={() => setShowPassword((v) => !v)}
-                            aria-label={
-                              showPassword ? "Hide password" : "Show password"
-                            }
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7C828E] hover:text-[#111317] cursor-pointer"
+                            disabled={resending}
+                            onClick={() => handleResendOtp("register")}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#EA580C] hover:underline disabled:opacity-60 cursor-pointer"
                           >
-                            {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
+                            <RefreshCw
+                              className={`h-3 w-3 ${resending ? "animate-spin" : ""}`}
+                            />
+                            <span>
+                              {resending ? "Sending..." : "Resend OTP"}
+                            </span>
                           </button>
                         </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#4E535E] mb-1.5">
-                          Confirm Password *
-                        </label>
                         <div className="relative">
-                          <Lock className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <KeyRound className="h-4 w-4 text-[#7C828E] absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
-                            type={showPassword ? "text" : "password"}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
                             required
-                            minLength={6}
-                            autoComplete="new-password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder="Re-enter password"
-                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm text-[#111317] focus:border-[#EA580C] focus:outline-none"
+                            autoFocus
+                            autoComplete="one-time-code"
+                            value={registerOtp}
+                            onChange={(e) =>
+                              setRegisterOtp(
+                                e.target.value.replace(/\D/g, "").slice(0, 6)
+                              )
+                            }
+                            placeholder="Enter 6-digit OTP"
+                            className="w-full rounded-xl border border-black/[0.12] bg-[#F4F5F7]/50 focus:bg-white pl-10 pr-4 py-2.5 text-sm font-mono tracking-[0.25em] text-[#111317] focus:border-[#EA580C] focus:outline-none"
                           />
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      <p className="text-xs text-[#7C828E]">
+                        We will email a 6-digit verification OTP to confirm your
+                        account. No password required.
+                      </p>
+                    )}
 
                     <button
                       type="submit"
@@ -503,7 +649,13 @@ export function AuthPortal({
                     >
                       <UserPlus className="h-4 w-4" />
                       <span>
-                        {submitting ? "Creating account..." : "Create Account"}
+                        {submitting
+                          ? registerOtpSent
+                            ? "Verifying OTP..."
+                            : "Sending OTP..."
+                          : registerOtpSent
+                            ? "Verify OTP & Create Account"
+                            : "Send Verification OTP"}
                       </span>
                     </button>
 

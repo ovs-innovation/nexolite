@@ -1,61 +1,76 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
 import { ProductCard } from "@/components/ProductCard";
 
 function ProductsContent() {
   const { products, categories } = useBrand();
+  const router = useRouter();
   const searchParams = useSearchParams();
 
-  const urlCategory = searchParams.get("category") || "All";
+  const urlCategory = (searchParams.get("category") || "All").trim();
   const urlQuery = searchParams.get("q") || "";
 
-  const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
+  const categoryNames = useMemo(() => {
+    const unique = Array.from(
+      new Set(categories.map((c) => c.name.trim()).filter(Boolean)),
+    );
+    return ["All", ...unique];
+  }, [categories]);
+
+  const resolvedUrlCategory = useMemo(() => {
+    if (!urlCategory || urlCategory.toLowerCase() === "all") return "All";
+    const matched = categoryNames.find(
+      (c) => c.toLowerCase() === urlCategory.toLowerCase(),
+    );
+    return matched || urlCategory;
+  }, [urlCategory, categoryNames]);
+
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>(resolvedUrlCategory);
   const [query, setQuery] = useState<string>(urlQuery);
 
   useEffect(() => {
-    setSelectedCategory(urlCategory);
-  }, [urlCategory]);
+    setSelectedCategory(resolvedUrlCategory);
+  }, [resolvedUrlCategory]);
 
   useEffect(() => {
     setQuery(urlQuery);
   }, [urlQuery]);
 
-  const categoryNames = useMemo(
-    () => ["All", ...categories.map((c) => c.name)],
-    [categories]
-  );
+  const handleSelectCategory = (cat: string) => {
+    setSelectedCategory(cat);
+    const params = new URLSearchParams(searchParams.toString());
+    if (cat === "All") {
+      params.delete("category");
+    } else {
+      params.set("category", cat);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/products?${qs}` : "/products", { scroll: false });
+  };
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const catLower = selectedCategory.toLowerCase();
-    const stem = catLower.replace(/s$/, "");
+    const catLower = selectedCategory.trim().toLowerCase();
 
-    const byQuery = products.filter((product) => {
+    return products.filter((product) => {
+      if (catLower !== "all") {
+        const prodCat = (product.category || "").trim().toLowerCase();
+        if (prodCat !== catLower) return false;
+      }
+
       if (!q) return true;
       return (
         product.name.toLowerCase().includes(q) ||
         product.sku.toLowerCase().includes(q) ||
-        product.category.toLowerCase().includes(q)
+        (product.category || "").toLowerCase().includes(q) ||
+        (product.shortDescription || "").toLowerCase().includes(q)
       );
     });
-
-    if (selectedCategory === "All") return byQuery;
-
-    const exact = byQuery.filter(
-      (product) => product.category.toLowerCase() === catLower
-    );
-    if (exact.length > 0) return exact;
-
-    return byQuery.filter(
-      (product) =>
-        product.name.toLowerCase().includes(stem) ||
-        product.shortDescription.toLowerCase().includes(stem) ||
-        product.category.toLowerCase().includes(stem)
-    );
   }, [products, selectedCategory, query]);
 
   return (
@@ -63,9 +78,15 @@ function ProductsContent() {
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-10 space-y-8">
         {/* Clean Minimal Header + Search */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-gray-900">
-            {selectedCategory === "All" ? "Aircraft Parts" : selectedCategory}
-          </h1>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-gray-900">
+              {selectedCategory === "All" ? "All Products" : selectedCategory}
+            </h1>
+            <p className="mt-1 text-xs text-gray-500">
+              Showing {filteredProducts.length}{" "}
+              {filteredProducts.length === 1 ? "product" : "products"}
+            </p>
+          </div>
 
           <div className="relative w-full md:w-72">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -92,12 +113,13 @@ function ProductsContent() {
         {/* Category Pills */}
         <div className="flex flex-wrap gap-2">
           {categoryNames.map((cat) => {
-            const active = selectedCategory === cat;
+            const active =
+              selectedCategory.trim().toLowerCase() === cat.toLowerCase();
             return (
               <button
                 key={cat}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => handleSelectCategory(cat)}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
                   active
                     ? "border-[#EA580C] bg-[#EA580C] text-white"
@@ -114,17 +136,19 @@ function ProductsContent() {
         {filteredProducts.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-base font-medium text-gray-900">
-              No matching parts found.
+              {selectedCategory === "All"
+                ? "No matching parts found."
+                : `No products found in "${selectedCategory}".`}
             </p>
             <button
               type="button"
               onClick={() => {
-                setSelectedCategory("All");
+                handleSelectCategory("All");
                 setQuery("");
               }}
               className="mt-4 rounded-full border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-700 hover:border-[#EA580C] hover:text-[#EA580C] cursor-pointer"
             >
-              Reset Filters
+              Show All Products
             </button>
           </div>
         ) : (

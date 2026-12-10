@@ -5,7 +5,7 @@
     "lightLogoUrl": "/images/logo-light.png",
     "darkLogoUrl": "/images/logo-dark.png",
     "tagline": "Where Expertise Meets Agility",
-    "contactEmail": "sales@nexolite.in",
+    "contactEmail": "helpdesk.nexolite@gmail.com",
     "contactPhone": "9667964666",
     "whatsapp": "9667964666",
     "address": "NEXOLITE AVIATION PARTS DIVISION, SONIPAT, HARYANA, INDIA - 131001",
@@ -13,52 +13,76 @@
   },
   "categories": [
     {
-      "id": "engine-propulsion",
-      "name": "Engine & Propulsion Parts",
-      "description": "High-pressure turbine blades, compressor seals, igniters, fuel nozzles, and APU replacement components.",
-      "image": "/images/cat-hero-engine.jpg"
+      "id": "adhesives",
+      "name": "Adhesives",
+      "description": "Aerospace and industrial structural bonding adhesives.",
+      "image": "/images/prod-cat-adhesives.jpg"
     },
     {
-      "id": "landing-gear-hydraulics",
-      "name": "Landing Gear & Hydraulics",
-      "description": "Main & nose gear actuators, carbon brake assemblies, hydraulic pumps, shock struts, and O-ring seal kits.",
-      "image": "/images/cat-card-brakes.jpg"
+      "id": "coatings",
+      "name": "Coatings",
+      "description": "Protective aerospace coatings and primers.",
+      "image": "/images/prod-cat-coatings.jpg"
     },
     {
-      "id": "airframe-fasteners",
-      "name": "Airframe & Fasteners",
-      "description": "MS/NAS titanium structural bolts, hi-lok collars, control surface bearings, fuselage panels, and airframe hardware.",
+      "id": "mechanical-items",
+      "name": "Mechanical Items",
+      "description": "Precision MRO tools, rivet guns, and torque equipment.",
+      "image": "/images/prod-cat-mechanical.jpg"
+    },
+    {
+      "id": "cleaners",
+      "name": "Cleaners",
+      "description": "Fast-evaporating aviation and workshop solvent cleaners.",
+      "image": "/images/cat-automotive.jpg"
+    },
+    {
+      "id": "lubricants",
+      "name": "Lubricants",
+      "description": "Synthetic turbine oils and high-load aviation lubricants.",
+      "image": "/images/prod-cat-lubricants.jpg"
+    },
+    {
+      "id": "mechanical-consumables",
+      "name": "Mechanical Expendables",
+      "description": "MS/NAS fasteners, safety wire, and airframe hardware.",
       "image": "/images/prod-titanium-fasteners.jpg"
     },
     {
-      "id": "avionics-rotables",
-      "name": "Avionics & Rotables",
-      "description": "Flight deck displays, heated pitot-static sensors, cockpit switches, navigation antennas, and certified rotables.",
-      "image": "/images/cat-card-avionics.jpg"
+      "id": "tapes",
+      "name": "Tapes",
+      "description": "Kapton, aluminum foil, PTFE, and industrial masking tapes.",
+      "image": "/images/prod-cat-tapes.jpg"
     },
     {
-      "id": "hydraulics-actuators",
-      "name": "Hydraulic Actuators",
-      "description": "Precision flight-control and landing gear hydraulic actuators for high-frequency pressure cycling.",
-      "image": "/images/prod-hydraulic-actuator.jpg"
+      "id": "ndt-chemicals",
+      "name": "NDT Chemicals",
+      "description": "Non-destructive testing penetrants, developers, and removers.",
+      "image": "/images/prod-cat-ndt.jpg"
     },
     {
-      "id": "apu-systems",
-      "name": "APU Systems",
-      "description": "APU starter-generators and igniter modules for rapid gate turnarounds.",
-      "image": "/images/prod-apu-starter.jpg"
+      "id": "oils",
+      "name": "Oils",
+      "description": "Aviation turbine oils, hydraulic fluids, and fleet oils.",
+      "image": "/images/industry-automotive.jpg"
     },
     {
-      "id": "sealants-consumables",
-      "name": "Sealants & Consumables",
-      "description": "Aerospace sealants, tapes, and hangar consumables with controlled shelf-life handling.",
+      "id": "paints",
+      "name": "Paints",
+      "description": "Aircraft exterior topcoats and corrosion-resistant paints.",
+      "image": "/images/prod-cat-coatings.jpg"
+    },
+    {
+      "id": "greases",
+      "name": "Greases",
+      "description": "Extreme-pressure airframe, wheel bearing, and synthetic greases.",
+      "image": "/images/prod-cat-lubricants.jpg"
+    },
+    {
+      "id": "sealants",
+      "name": "Sealants",
+      "description": "Polysulfide fuel-tank, fuselage, and firewall sealants.",
       "image": "/images/cat-aviation.jpg"
-    },
-    {
-      "id": "lubricants-oils",
-      "name": "Lubricants & Oils",
-      "description": "Synthetic turbine oils and aerospace lubricants for MRO and line maintenance.",
-      "image": "/images/industry-aviation.jpg"
     }
   ],
   "brands": [
@@ -70,7 +94,7 @@
       "sku": "NX-ENG-780T",
       "name": "High-Pressure Turbine Blade Set (HPT Stage 1)",
       "brand": "NEXOLITE",
-      "category": "Engine & Propulsion Parts",
+      "category": "Mechanical Items",
       "industry": "Commercial",
       "image": "/images/prod-turbine-blade.jpg",
       "images": [
@@ -113,7 +137,7 @@
       "sku": "NX-LGD-410C",
       "name": "Carbon Multi-Disc Aircraft Brake Assembly",
       "brand": "NEXOLITE",
-      "category": "Landing Gear & Hydraulics",
+      "category": "Mechanical Items",
       "industry": "Commercial",
       "image": "/images/prod-carbon-brake.jpg",
       "images": [
@@ -156,7 +180,7 @@
       "sku": "NX-HYD-3000P",
       "name": "3000 PSI Axial Piston Hydraulic Actuator",
       "brand": "NEXOLITE",
-      "category": "Landing Gear & Hydraulics",
+      "category": "Mechanical Items",
       "industry": "All Aircraft",
       "image": "/images/prod-hydraulic-actuator.jpg",
       "images": [
@@ -199,7 +223,7 @@
       "sku": "NX-AFR-920TI",
       "name": "NAS/MS Titanium Structural Fastener Kit",
       "brand": "NEXOLITE",
-      "category": "Airframe & Fasteners",
+      "category": "Mechanical Expendables",
       "industry": "All Aircraft",
       "image": "/images/prod-titanium-fasteners.jpg",
       "images": [
@@ -242,7 +266,7 @@
       "sku": "NX-AVN-520P",
       "name": "Heated Pitot-Static Air Data Probe",
       "brand": "NEXOLITE",
-      "category": "Avionics & Rotables",
+      "category": "Mechanical Items",
       "industry": "Regional & Business",
       "image": "/images/prod-pitot-probe.jpg",
       "images": [
@@ -285,7 +309,7 @@
       "sku": "NX-ENG-240APU",
       "name": "APU Starter-Generator & Igniter Module",
       "brand": "NEXOLITE",
-      "category": "Engine & Propulsion Parts",
+      "category": "Mechanical Items",
       "industry": "All Aircraft",
       "image": "/images/prod-apu-starter.jpg",
       "images": [

@@ -1,16 +1,25 @@
 import dns from "dns";
 import mongoose, { Schema } from "mongoose";
 import {
+  AboutPageSettings,
   BlogPost,
   BrandSettings,
   CareerPageSettings,
   CategoryInfo,
+  ContactPageSettings,
+  DEFAULT_ABOUT_PAGE,
   DEFAULT_BLOGS,
   DEFAULT_CAREER_PAGE,
   DEFAULT_CAREERS,
+  DEFAULT_CONTACT_PAGE,
+  DEFAULT_DISTRIBUTORS,
+  DEFAULT_HOME_SECTIONS,
+  DistributorSettings,
   Enquiry,
   HeroSlide,
+  HomeSectionsSettings,
   JobOpening,
+  OtpRecord,
   Product,
   readDb,
   UserAccount,
@@ -90,6 +99,10 @@ interface SiteConfigDoc {
   brands: string[];
   heroSlides: HeroSlide[];
   careerPage?: CareerPageSettings;
+  aboutPage?: AboutPageSettings;
+  contactPage?: ContactPageSettings;
+  distributors?: DistributorSettings;
+  homeSections?: HomeSectionsSettings;
 }
 
 const SiteConfigSchema = new Schema<SiteConfigDoc>(
@@ -99,6 +112,10 @@ const SiteConfigSchema = new Schema<SiteConfigDoc>(
     brands: { type: [String], default: ["NEXOLITE", "TRUOMEGA"] },
     heroSlides: { type: Schema.Types.Mixed, default: [] },
     careerPage: { type: Schema.Types.Mixed, default: DEFAULT_CAREER_PAGE },
+    aboutPage: { type: Schema.Types.Mixed, default: DEFAULT_ABOUT_PAGE },
+    contactPage: { type: Schema.Types.Mixed, default: DEFAULT_CONTACT_PAGE },
+    distributors: { type: Schema.Types.Mixed, default: DEFAULT_DISTRIBUTORS },
+    homeSections: { type: Schema.Types.Mixed, default: DEFAULT_HOME_SECTIONS },
   },
   { timestamps: true }
 );
@@ -143,12 +160,24 @@ const UserSchema = new Schema<UserAccount>(
     company: { type: String, default: "" },
     email: { type: String, required: true, unique: true, index: true },
     phone: { type: String, default: "" },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String, default: "" },
     role: { type: String, enum: ["user"], default: "user" },
     createdAt: { type: String, required: true },
   },
   { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
 );
+
+const OtpSchema = new Schema<OtpRecord>(
+  {
+    email: { type: String, required: true, index: true },
+    purpose: { type: String, enum: ["login", "register"], required: true },
+    codeHash: { type: String, required: true },
+    expiresAt: { type: Number, required: true },
+    attempts: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+OtpSchema.index({ email: 1, purpose: 1 }, { unique: true });
 
 export const ProductModel =
   mongoose.models.Product || mongoose.model<Product>("Product", ProductSchema);
@@ -164,6 +193,9 @@ export const CareerModel =
 export const UserModel =
   mongoose.models.UserAccount ||
   mongoose.model<UserAccount>("UserAccount", UserSchema);
+export const OtpModel =
+  mongoose.models.OtpRecord ||
+  mongoose.model<OtpRecord>("OtpRecord", OtpSchema);
 export const SiteConfigModel =
   mongoose.models.SiteConfig ||
   mongoose.model<SiteConfigDoc>("SiteConfig", SiteConfigSchema);
@@ -250,6 +282,10 @@ export async function connectMongo(): Promise<boolean> {
         brands: seed.brands,
         heroSlides: seed.heroSlides,
         careerPage: seed.careerPage || DEFAULT_CAREER_PAGE,
+        aboutPage: seed.aboutPage || DEFAULT_ABOUT_PAGE,
+        contactPage: seed.contactPage || DEFAULT_CONTACT_PAGE,
+        distributors: seed.distributors || DEFAULT_DISTRIBUTORS,
+        homeSections: seed.homeSections || DEFAULT_HOME_SECTIONS,
       });
       console.log("Seeded site config into MongoDB");
     } else {
@@ -261,6 +297,26 @@ export async function connectMongo(): Promise<boolean> {
       if (!existingCfg.careerPage) {
         existingCfg.careerPage = seed.careerPage || DEFAULT_CAREER_PAGE;
         existingCfg.markModified("careerPage");
+        modified = true;
+      }
+      if (!existingCfg.aboutPage) {
+        existingCfg.aboutPage = seed.aboutPage || DEFAULT_ABOUT_PAGE;
+        existingCfg.markModified("aboutPage");
+        modified = true;
+      }
+      if (!existingCfg.contactPage) {
+        existingCfg.contactPage = seed.contactPage || DEFAULT_CONTACT_PAGE;
+        existingCfg.markModified("contactPage");
+        modified = true;
+      }
+      if (!existingCfg.distributors) {
+        existingCfg.distributors = seed.distributors || DEFAULT_DISTRIBUTORS;
+        existingCfg.markModified("distributors");
+        modified = true;
+      }
+      if (!existingCfg.homeSections) {
+        existingCfg.homeSections = seed.homeSections || DEFAULT_HOME_SECTIONS;
+        existingCfg.markModified("homeSections");
         modified = true;
       }
       if (modified) {

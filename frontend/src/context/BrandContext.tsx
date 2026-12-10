@@ -2,18 +2,26 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
+  AboutPageSettings,
   BlogPost,
   BrandSettings,
   CareerPageSettings,
   CATEGORY_CARDS,
   CategoryInfo,
+  ContactPageSettings,
+  DEFAULT_ABOUT_PAGE,
   DEFAULT_BLOGS,
   DEFAULT_BRAND_SETTINGS,
   DEFAULT_CAREER_PAGE,
   DEFAULT_CAREERS,
+  DEFAULT_CONTACT_PAGE,
+  DEFAULT_DISTRIBUTORS,
   DEFAULT_HERO_SLIDES,
+  DEFAULT_HOME_SECTIONS,
+  DistributorSettings,
   Enquiry,
   HeroSlide,
+  HomeSectionsSettings,
   INITIAL_PRODUCTS,
   JobOpening,
   Product,
@@ -45,16 +53,24 @@ interface BrandContextValue {
   blogs: BlogPost[];
   careers: JobOpening[];
   careerPage: CareerPageSettings;
+  aboutPage: AboutPageSettings;
+  contactPage: ContactPageSettings;
+  distributors: DistributorSettings;
+  homeSections: HomeSectionsSettings;
   products: Product[];
   user: PublicUser | null;
   authReady: boolean;
-  loginUser: (email: string, password: string) => Promise<PublicUser>;
-  registerUser: (payload: {
-    name: string;
-    company?: string;
+  requestUserOtp: (payload: {
     email: string;
+    purpose: "login" | "register";
+  }) => Promise<{ message: string }>;
+  verifyUserOtp: (payload: {
+    email: string;
+    otp: string;
+    purpose: "login" | "register";
+    name?: string;
+    company?: string;
     phone?: string;
-    password: string;
   }) => Promise<PublicUser>;
   logoutUser: () => void;
   quoteItems: QuoteItem[];
@@ -81,6 +97,14 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   const [careers, setCareers] = useState<JobOpening[]>(DEFAULT_CAREERS);
   const [careerPage, setCareerPage] =
     useState<CareerPageSettings>(DEFAULT_CAREER_PAGE);
+  const [aboutPage, setAboutPage] =
+    useState<AboutPageSettings>(DEFAULT_ABOUT_PAGE);
+  const [contactPage, setContactPage] =
+    useState<ContactPageSettings>(DEFAULT_CONTACT_PAGE);
+  const [distributors, setDistributors] =
+    useState<DistributorSettings>(DEFAULT_DISTRIBUTORS);
+  const [homeSections, setHomeSections] =
+    useState<HomeSectionsSettings>(DEFAULT_HOME_SECTIONS);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -168,6 +192,10 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
           blogsRes,
           careersRes,
           careerPageRes,
+          aboutPageRes,
+          contactPageRes,
+          distRes,
+          homeSectionsRes,
         ] = await Promise.all([
           fetch(`${API_URL}/api/brand`, { cache: "no-store" }),
           fetch(`${API_URL}/api/categories`, { cache: "no-store" }),
@@ -176,6 +204,10 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
           fetch(`${API_URL}/api/blogs`, { cache: "no-store" }),
           fetch(`${API_URL}/api/careers`, { cache: "no-store" }),
           fetch(`${API_URL}/api/career-page`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/about-page`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/contact-page`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/distributors`, { cache: "no-store" }),
+          fetch(`${API_URL}/api/home-sections`, { cache: "no-store" }),
         ]);
         if (!active) return;
         if (brandRes.ok) setBrand(await brandRes.json());
@@ -196,6 +228,22 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
         if (careerPageRes.ok) {
           const data = (await careerPageRes.json()) as CareerPageSettings;
           if (data && data.title) setCareerPage(data);
+        }
+        if (aboutPageRes.ok) {
+          const data = (await aboutPageRes.json()) as AboutPageSettings;
+          if (data && data.heroTitle) setAboutPage(data);
+        }
+        if (contactPageRes.ok) {
+          const data = (await contactPageRes.json()) as ContactPageSettings;
+          if (data && data.heroTitle) setContactPage(data);
+        }
+        if (distRes.ok) {
+          const data = (await distRes.json()) as DistributorSettings;
+          if (data && Array.isArray(data.items)) setDistributors(data);
+        }
+        if (homeSectionsRes.ok) {
+          const data = (await homeSectionsRes.json()) as HomeSectionsSettings;
+          if (data && Array.isArray(data.achievements)) setHomeSections(data);
         }
       } catch {
         // Keep seeded fallback data when backend is offline
@@ -256,37 +304,43 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
 
   const quoteCount = quoteItems.reduce((sum, item) => sum + item.quantity, 0);
 
-  const loginUser = async (email: string, password: string): Promise<PublicUser> => {
-    const res = await fetch(`${API_URL}/api/users/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || "Sign in failed");
-    }
-    window.localStorage.setItem(USER_TOKEN_KEY, data.token);
-    window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(data.user));
-    setUser(data.user as PublicUser);
-    return data.user as PublicUser;
-  };
-
-  const registerUser = async (payload: {
-    name: string;
-    company?: string;
+  const requestUserOtp = async (payload: {
     email: string;
-    phone?: string;
-    password: string;
-  }): Promise<PublicUser> => {
-    const res = await fetch(`${API_URL}/api/users/register`, {
+    purpose: "login" | "register";
+  }): Promise<{ message: string }> => {
+    const res = await fetch(`${API_URL}/api/users/request-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.error || "Registration failed");
+      throw new Error(data.error || "Unable to send OTP");
+    }
+    return {
+      message:
+        typeof data.message === "string"
+          ? data.message
+          : "Verification code sent to your email.",
+    };
+  };
+
+  const verifyUserOtp = async (payload: {
+    email: string;
+    otp: string;
+    purpose: "login" | "register";
+    name?: string;
+    company?: string;
+    phone?: string;
+  }): Promise<PublicUser> => {
+    const res = await fetch(`${API_URL}/api/users/verify-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "OTP verification failed");
     }
     window.localStorage.setItem(USER_TOKEN_KEY, data.token);
     window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(data.user));
@@ -305,6 +359,10 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   ): Promise<Enquiry> => {
     const token = window.localStorage.getItem(USER_TOKEN_KEY);
     if (!token) {
+      const nextUrl = encodeURIComponent(
+        `${window.location.pathname}${window.location.search}`,
+      );
+      window.location.assign(`/login?next=${nextUrl}&reason=enquiry`);
       throw new Error("Please sign in or register before sending an enquiry.");
     }
 
@@ -316,6 +374,14 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
       },
       body: JSON.stringify(enquiry),
     });
+    if (res.status === 401 || res.status === 403) {
+      logoutUser();
+      const nextUrl = encodeURIComponent(
+        `${window.location.pathname}${window.location.search}`,
+      );
+      window.location.assign(`/login?next=${nextUrl}&reason=enquiry`);
+      throw new Error("Please sign in again to send your enquiry.");
+    }
     const data = (await res.json().catch(() => ({}))) as
       | Enquiry
       | { error?: string };
@@ -338,11 +404,15 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
         blogs,
         careers,
         careerPage,
+        aboutPage,
+        contactPage,
+        distributors,
+        homeSections,
         products,
         user,
         authReady,
-        loginUser,
-        registerUser,
+        requestUserOtp,
+        verifyUserOtp,
         logoutUser,
         quoteItems,
         quoteCount,

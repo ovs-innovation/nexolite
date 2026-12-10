@@ -9,7 +9,9 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  ExternalLink,
   FileCheck2,
+  FileText,
   Globe2,
   Layers,
   MapPin,
@@ -100,202 +102,70 @@ function AnimatedCounter({
   );
 }
 
-const PILLAR_TABS = [
-  {
-    id: "mission",
-    label: "Our Mission",
-    heading: "Zero-Compromise Readiness for Commercial Fleets & MROs",
-    body: "Grounded aircraft cost operators thousands every hour. NEXOLITE bridges the gap between certified OEM stockists and active Part-145 maintenance hangars—delivering verified airframe, engine, and avionics rotables with transparent lead times.",
-    bullets: [
-      "Single-point sourcing across engine, landing gear, hydraulics & avionics",
-      "Direct B2B commercial quoting tailored to maintenance schedules",
-      "Consistent inventory readiness from our Sonipat & New Delhi hubs",
-    ],
-  },
-  {
-    id: "quality",
-    label: "Quality & Traceability",
-    heading: "Full Paperwork Traceability on Every Release",
-    body: "Every serviceable, new, or overhauled component shipped by NEXOLITE undergoes strict incoming documentation review, part-number verification, and physical condition inspection before entering dispatch.",
-    bullets: [
-      "FAA 8130-3 & EASA Form 1 dual-release tags where applicable",
-      "OEM Certificate of Conformance (CoC) & back-to-birth trace archives",
-      "Batch-controlled shelf-life and ESD-safe packaging compliance",
-    ],
-  },
-  {
-    id: "aog",
-    label: "AOG Logistics",
-    heading: "24/7 AOG Desk Built for Urgent Turnarounds",
-    body: "When an Aircraft-on-Ground situation hits, standard procurement cycles are too slow. Our dedicated AOG desk coordinates rapid warehouse picking, customs-ready documentation, and priority courier routing worldwide.",
-    bullets: [
-      "Rapid quote turnaround within hours for urgent AOG requests",
-      "ATA Spec 300 & shock-protected packaging for sensitive rotables",
-      "Dedicated WhatsApp, phone, and email escalation channels",
-    ],
-  },
-] as const;
-
-const CAPABILITY_CARDS = [
-  {
-    title: "Engine & Propulsion Spares",
-    eyebrow: "CFM56 / LEAP / GE / PW",
-    desc: "High-pressure turbine blades, fuel nozzles, igniters, and APU starter assemblies.",
-    bg: "bg-[#FFF6EC]",
-    image: "/images/prod-turbine-blade.jpg",
-    href: "/products?category=Engine%20%26%20Propulsion%20Parts",
-  },
-  {
-    title: "Landing Gear & Brakes",
-    eyebrow: "AIRBUS & BOEING FLEETS",
-    desc: "Carbon multi-disc brake stacks, torque links, wheel bearings, and retraction actuators.",
-    bg: "bg-[#ECFDF3]",
-    image: "/images/prod-carbon-brake.jpg",
-    href: "/products?category=Landing%20Gear%20%26%20Brakes",
-  },
-  {
-    title: "Hydraulics & Actuation",
-    eyebrow: "3000–5000 PSI SYSTEMS",
-    desc: "Axial piston hydraulic actuators, servo valves, reservoirs, and high-pressure manifolds.",
-    bg: "bg-[#EFF6FF]",
-    image: "/images/prod-hydraulic-actuator.jpg",
-    href: "/products?category=Hydraulics%20%26%20Actuators",
-  },
-  {
-    title: "Avionics & Fasteners",
-    eyebrow: "SENSORS & STRUCTURAL",
-    desc: "Heated pitot-static probes, air data modules, and NAS/MS titanium structural fasteners.",
-    bg: "bg-[#FAF5FF]",
-    image: "/images/prod-pitot-probe.jpg",
-    href: "/products?category=Avionics%20%26%20Sensors",
-  },
+const CAPABILITY_BGS = [
+  "bg-[#FFF6EC]",
+  "bg-[#ECFDF3]",
+  "bg-[#EFF6FF]",
+  "bg-[#FAF5FF]",
 ];
 
-const WORKFLOW_STEPS = [
-  {
-    step: "01",
-    icon: Compass,
-    title: "Part Identification",
-    desc: "Share your required P/N, alternate numbers, or aircraft platform for immediate cross-reference.",
-  },
-  {
-    step: "02",
-    icon: FileCheck2,
-    title: "Trace & Tag Verification",
-    desc: "We verify FAA 8130-3, EASA Form 1, or OEM CoC documentation and shelf-life status upfront.",
-  },
-  {
-    step: "03",
-    icon: PackageCheck,
-    title: "Commercial Quotation",
-    desc: "Receive clear unit pricing, condition codes (NE / OH / SV), MOQ, and dispatch timelines.",
-  },
-  {
-    step: "04",
-    icon: Globe2,
-    title: "Priority Dispatch",
-    desc: "Parts are packed to ATA / ESD standards and shipped from our India hubs to your hangar.",
-  },
+const WORKFLOW_ICONS = [Compass, FileCheck2, PackageCheck, Globe2];
+
+const CERT_STYLES = [
+  { icon: BadgeCheck, accent: "bg-[#FFF6EC] text-[#EA580C]" },
+  { icon: ShieldCheck, accent: "bg-[#EFF6FF] text-[#1D4ED8]" },
+  { icon: Award, accent: "bg-[#ECFDF3] text-[#15803D]" },
+  { icon: FileCheck2, accent: "bg-[#FAF5FF] text-[#7E22CE]" },
 ];
 
-const CERTIFICATES = [
-  {
-    code: "FAA 8130-3",
-    title: "Authorized Release Certificate",
-    desc: "Dual-release airworthiness approval tags provided for eligible rotable, engine, and avionics spares.",
-    icon: BadgeCheck,
-    accent: "bg-[#FFF6EC] text-[#EA580C]",
-  },
-  {
-    code: "EASA FORM 1",
-    title: "European Aviation Traceability",
-    desc: "Full receiving-inspection paperwork matching Part-145 maintenance organization audit requirements.",
-    icon: ShieldCheck,
-    accent: "bg-[#EFF6FF] text-[#1D4ED8]",
-  },
-  {
-    code: "AS9120 / ISO",
-    title: "Quality Management Alignment",
-    desc: "Structured lot tracking, shelf-life monitoring, and climate-controlled storage for aviation consumables.",
-    icon: Award,
-    accent: "bg-[#ECFDF3] text-[#15803D]",
-  },
-  {
-    code: "OEM CoC",
-    title: "Back-to-Birth Documentation",
-    desc: "Manufacturer Certificates of Conformance and non-incident statements archived for every batch.",
-    icon: FileCheck2,
-    accent: "bg-[#FAF5FF] text-[#7E22CE]",
-  },
+const BENEFIT_ICONS = [
+  ShieldCheck,
+  Clock,
+  Sparkles,
+  Layers,
+  PackageCheck,
+  Truck,
 ];
 
-const PRODUCT_BENEFITS = [
-  {
-    icon: ShieldCheck,
-    title: "Verified Airworthiness Trace",
-    desc: "Every part and consumable ships with checked release tags, lot numbers, and shelf-life clarity.",
-  },
-  {
-    icon: Clock,
-    title: "24/7 Priority AOG Dispatch",
-    desc: "Urgent line-maintenance requests receive immediate picking and same-day courier coordination.",
-  },
-  {
-    icon: Sparkles,
-    title: "Direct B2B Volume Pricing",
-    desc: "Transparent commercial quotes tailored to fleet contracts, MRO checks, and recurring orders.",
-  },
-  {
-    icon: Layers,
-    title: "One-Step Multi-SKU Sourcing",
-    desc: "Consolidate engine spares, brakes, sealants, and fasteners under a single accountable vendor.",
-  },
-  {
-    icon: PackageCheck,
-    title: "ATA Spec 300 & ESD Packing",
-    desc: "Shock-protected, moisture-sealed, and static-safe packaging engineered for sensitive rotables.",
-  },
-  {
-    icon: Truck,
-    title: "Reliable Hub Fulfillment",
-    desc: "Fast regional and international shipping from our Sonipat Parts Division and New Delhi office.",
-  },
-];
+function isPdfSource(url: string): boolean {
+  const clean = url.trim().toLowerCase();
+  return (
+    clean.startsWith("data:application/pdf") ||
+    /\.pdf($|\?)/i.test(clean) ||
+    (clean.includes("/raw/upload/") && !/\.(png|jpe?g|webp|gif)($|\?)/i.test(clean))
+  );
+}
 
-const TIMELINE_MILESTONES = [
-  {
-    year: "2020",
-    badge: "Foundation",
-    title: "Incorporated in New Delhi",
-    desc: "Established TRUOMEGA AVIATION (INDIA) PRIVATE LIMITED with a focus on dependable aviation consumables and B2B procurement.",
-  },
-  {
-    year: "2022",
-    badge: "Expansion",
-    title: "Sonipat Parts & Tapes Division",
-    desc: "Launched our dedicated Sonipat, Haryana warehouse and automotive/aviation tapes division to scale stocked inventory and dispatch speed.",
-  },
-  {
-    year: "2024",
-    badge: "Traceability",
-    title: "Expanded Rotables & Dual-Release Line",
-    desc: "Added certified turbine spares, carbon brake assemblies, hydraulic actuators, and FAA 8130-3 / EASA Form 1 verified sourcing.",
-  },
-  {
-    year: "2026",
-    badge: "Digital Platform",
-    title: "NEXOLITE B2B Quote & AOG Desk",
-    desc: "Rolled out our unified digital catalog and 24/7 rapid RFQ platform serving 150+ airline, MRO, and industrial fleet teams.",
-  },
-];
+function openCertificatePdf(source: string) {
+  if (!source.startsWith("data:application/pdf")) {
+    window.open(source, "_blank", "noopener,noreferrer");
+    return;
+  }
+  const base64 = source.split(",")[1];
+  if (!base64) return;
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  window.open(blobUrl, "_blank", "noopener,noreferrer");
+}
 
 export default function AboutPage() {
-  const { brand } = useBrand();
-  const [activeTab, setActiveTab] =
-    useState<(typeof PILLAR_TABS)[number]["id"]>("mission");
+  const { brand, aboutPage } = useBrand();
+  const pillars = aboutPage.pillars;
+  const [activeTab, setActiveTab] = useState<string>(
+    pillars[0]?.id || "mission"
+  );
 
-  const currentTab =
-    PILLAR_TABS.find((t) => t.id === activeTab) ?? PILLAR_TABS[0];
+  useEffect(() => {
+    if (pillars.length > 0 && !pillars.some((t) => t.id === activeTab)) {
+      setActiveTab(pillars[0].id);
+    }
+  }, [pillars, activeTab]);
+
+  const currentTab = pillars.find((t) => t.id === activeTab) ?? pillars[0];
 
   return (
     <div className="bg-white text-[#111317] overflow-x-clip">
@@ -307,32 +177,27 @@ export default function AboutPage() {
               <div className="animate-hero-line-1 inline-flex items-center gap-2 rounded-full bg-white border border-black/[0.08] px-3.5 py-1.5 shadow-xs">
                 <span className="h-2 w-2 rounded-full bg-[#EA580C] animate-pulse-orange" />
                 <span className="font-tech text-[10.5px] uppercase tracking-[0.18em] text-[#4E535E]">
-                  About NEXOLITE &bull; {brand.tagline}
+                  {aboutPage.heroBadgePrefix} &bull; {brand.tagline}
                 </span>
               </div>
 
               <h1 className="animate-hero-line-1 font-display text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-[#111317] leading-[1.08]">
-                Engineering Traceability for{" "}
-                <span className="text-[#EA580C]">Flight-Critical</span>{" "}
-                Supply.
+                {aboutPage.heroTitle}{" "}
+                <span className="text-[#EA580C]">
+                  {aboutPage.heroHighlight}
+                </span>{" "}
+                {aboutPage.heroSuffix}
               </h1>
 
               <p className="animate-hero-line-2 text-base sm:text-lg text-[#4E535E] leading-relaxed max-w-xl">
                 <strong className="font-semibold text-[#111317]">
                   {brand.companyName}
                 </strong>{" "}
-                supplies certified aircraft engine spares, landing gear
-                assemblies, hydraulic actuators, structural fasteners, and
-                avionics rotables to commercial airlines and Part-145 MRO
-                hangars.
+                {aboutPage.heroSubtitle}
               </p>
 
               <ul className="animate-hero-line-2 space-y-2.5 pt-1">
-                {[
-                  "FAA 8130-3 & EASA Form 1 dual-release traceability",
-                  "24/7 AOG dispatch from Sonipat & New Delhi hubs",
-                  "Direct B2B commercial quotes with verified lead times",
-                ].map((item) => (
+                {aboutPage.heroBullets.map((item) => (
                   <li
                     key={item}
                     className="flex items-center gap-2.5 text-sm font-medium text-[#111317]"
@@ -365,7 +230,7 @@ export default function AboutPage() {
                 <div className="relative">
                   <div className="group aspect-[16/10] w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-lg shadow-black/[0.04]">
                     <img
-                      src="/images/hero-aviation.jpg"
+                      src={aboutPage.heroImage || "/images/hero-aviation.jpg"}
                       alt="NEXOLITE commercial aircraft maintenance hangar"
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
@@ -378,10 +243,10 @@ export default function AboutPage() {
                     </div>
                     <div>
                       <p className="font-tech text-[10px] uppercase tracking-[0.16em] text-[#7C828E]">
-                        MRO &amp; Fleet Partner
+                        {aboutPage.heroCardEyebrow}
                       </p>
                       <p className="text-sm font-semibold text-[#111317]">
-                        Airbus &bull; Boeing &bull; CFM56 / LEAP
+                        {aboutPage.heroCardTitle}
                       </p>
                     </div>
                   </div>
@@ -396,33 +261,8 @@ export default function AboutPage() {
       <section className="bg-white border-b border-black/[0.06]">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-12">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-            {[
-              {
-                value: 12500,
-                suffix: "+",
-                decimals: 0,
-                label: "Line & Base Maintenance SKUs",
-              },
-              {
-                value: 99.4,
-                suffix: "%",
-                decimals: 1,
-                label: "On-Time B2B Dispatch Accuracy",
-              },
-              {
-                value: 24,
-                suffix: "/7",
-                decimals: 0,
-                label: "Dedicated AOG Support Desk",
-              },
-              {
-                value: 100,
-                suffix: "%",
-                decimals: 0,
-                label: "Verified Tag & Trace Compliance",
-              },
-            ].map((stat, idx) => (
-              <Reveal key={stat.label} delayMs={idx * 70}>
+            {aboutPage.metrics.map((stat, idx) => (
+              <Reveal key={`${stat.label}-${idx}`} delayMs={idx * 70}>
                 <div className="rounded-2xl border border-black/[0.06] bg-[#F4F5F7]/60 p-5 sm:p-6 hover:border-[#EA580C]/40 transition-colors">
                   <p className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#111317]">
                     <AnimatedCounter
@@ -449,7 +289,7 @@ export default function AboutPage() {
               <div className="grid grid-cols-12 gap-4 items-end">
                 <div className="col-span-7 overflow-hidden rounded-2xl border border-black/[0.06] bg-[#F4F5F7]">
                   <img
-                    src="/images/company-intro.jpg"
+                    src={aboutPage.storyPrimaryImage || "/images/company-intro.jpg"}
                     alt="Aircraft turbine inspection"
                     className="aspect-[4/5] w-full object-cover hover:scale-105 transition-transform duration-700"
                   />
@@ -457,7 +297,10 @@ export default function AboutPage() {
                 <div className="col-span-5 space-y-4">
                   <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#F4F5F7]">
                     <img
-                      src="/images/industry-aviation.jpg"
+                      src={
+                        aboutPage.storySecondaryImage ||
+                        "/images/industry-aviation.jpg"
+                      }
                       alt="Landing gear inspection"
                       className="aspect-square w-full object-cover hover:scale-105 transition-transform duration-700"
                     />
@@ -465,11 +308,10 @@ export default function AboutPage() {
                   <div className="rounded-2xl bg-[#111317] text-white p-5">
                     <ShieldCheck className="h-6 w-6 text-[#EA580C] mb-2.5" />
                     <p className="text-sm font-semibold">
-                      Dual-Release Ready
+                      {aboutPage.storyBadgeTitle}
                     </p>
                     <p className="mt-1 text-xs text-white/70 leading-relaxed">
-                      Every shipment paired with verified paperwork for Part-145
-                      receiving inspection.
+                      {aboutPage.storyBadgeDesc}
                     </p>
                   </div>
                 </div>
@@ -478,16 +320,16 @@ export default function AboutPage() {
 
             <Reveal direction="right" delayMs={100} className="lg:col-span-6">
               <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-                Who We Are
+                {aboutPage.storyEyebrow}
               </p>
               <h2 className="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
-                Built for Aviation Procurement &amp; Hangar Reliability
+                {aboutPage.storyHeading}
               </h2>
 
               {/* Interactive Pill Tabs */}
               <div className="mt-6 inline-flex flex-wrap gap-2 rounded-xl bg-[#F4F5F7] p-1.5 border border-black/[0.06]">
-                {PILLAR_TABS.map((tab) => {
-                  const active = tab.id === activeTab;
+                {pillars.map((tab) => {
+                  const active = tab.id === currentTab?.id;
                   return (
                     <button
                       key={tab.id}
@@ -505,28 +347,30 @@ export default function AboutPage() {
                 })}
               </div>
 
-              <div
-                key={currentTab.id}
-                className="mt-6 space-y-4 animate-nexolite-reveal"
-              >
-                <h3 className="text-xl font-semibold text-[#111317]">
-                  {currentTab.heading}
-                </h3>
-                <p className="text-sm sm:text-base text-[#4E535E] leading-relaxed">
-                  {currentTab.body}
-                </p>
-                <ul className="space-y-2.5 pt-2">
-                  {currentTab.bullets.map((bullet) => (
-                    <li
-                      key={bullet}
-                      className="flex items-start gap-2.5 text-sm text-[#111317]"
-                    >
-                      <CheckCircle2 className="h-4 w-4 text-[#EA580C] shrink-0 mt-0.5" />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {currentTab && (
+                <div
+                  key={currentTab.id}
+                  className="mt-6 space-y-4 animate-nexolite-reveal"
+                >
+                  <h3 className="text-xl font-semibold text-[#111317]">
+                    {currentTab.heading}
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#4E535E] leading-relaxed">
+                    {currentTab.body}
+                  </p>
+                  <ul className="space-y-2.5 pt-2">
+                    {currentTab.bullets.map((bullet) => (
+                      <li
+                        key={bullet}
+                        className="flex items-start gap-2.5 text-sm text-[#111317]"
+                      >
+                        <CheckCircle2 className="h-4 w-4 text-[#EA580C] shrink-0 mt-0.5" />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Reveal>
           </div>
         </div>
@@ -537,40 +381,73 @@ export default function AboutPage() {
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
           <Reveal className="text-center max-w-2xl mx-auto mb-12">
             <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-              Certifications &amp; Traceability
+              {aboutPage.certEyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
-              Audit-Ready Quality Standards
+              {aboutPage.certHeading}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#4E535E]">
-              Built for Part-145 receiving inspections with transparent paperwork
-              and batch verification on every shipment.
+              {aboutPage.certSubtitle}
             </p>
           </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {CERTIFICATES.map((cert, idx) => (
-              <Reveal key={cert.code} delayMs={idx * 80}>
-                <div className="rounded-2xl border border-black/[0.07] bg-white p-6 h-full shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-                  <div className="flex items-center justify-between mb-4">
-                    <div
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${cert.accent}`}
-                    >
-                      <cert.icon className="h-5 w-5" />
+            {aboutPage.certificates.map((cert, idx) => {
+              const style = CERT_STYLES[idx % CERT_STYLES.length];
+              const CertIcon = style.icon;
+              return (
+                <Reveal key={`${cert.code}-${idx}`} delayMs={idx * 80}>
+                  <div className="rounded-2xl border border-black/[0.07] bg-white p-6 h-full shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4">
+                    <div>
+                      {cert.image ? (
+                        isPdfSource(cert.image) ? (
+                          <button
+                            type="button"
+                            onClick={() => openCertificatePdf(cert.image!)}
+                            className="mb-4 aspect-[4/3] w-full rounded-xl border border-black/[0.08] bg-[#F4F5F7]/70 hover:bg-[#FFF6EC] hover:border-[#EA580C]/40 transition-colors flex flex-col items-center justify-center gap-2 p-4 text-center cursor-pointer"
+                          >
+                            <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-black/[0.08] text-[#EA580C] shadow-xs">
+                              <FileText className="h-6 w-6" />
+                            </div>
+                            <span className="text-xs font-semibold text-[#111317]">
+                              Certificate PDF Document
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#111317] px-3 py-1 text-[11px] font-semibold text-white">
+                              <span>View PDF</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </span>
+                          </button>
+                        ) : (
+                          <div className="mb-4 aspect-[4/3] w-full overflow-hidden rounded-xl border border-black/[0.06] bg-[#F4F5F7]">
+                            <img
+                              src={cert.image}
+                              alt={cert.title}
+                              className="h-full w-full object-contain p-2 bg-white"
+                            />
+                          </div>
+                        )
+                      ) : null}
+                      <div className="flex items-center justify-between mb-3">
+                        <div
+                          className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${style.accent}`}
+                        >
+                          <CertIcon className="h-5 w-5" />
+                        </div>
+                        <span className="font-tech text-[11px] font-semibold uppercase tracking-[0.14em] rounded-md bg-[#F4F5F7] px-2.5 py-1 text-[#111317]">
+                          {cert.code}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-semibold text-[#111317]">
+                        {cert.title}
+                      </h3>
+                      <p className="mt-2 text-xs sm:text-sm text-[#4E535E] leading-relaxed">
+                        {cert.desc}
+                      </p>
                     </div>
-                    <span className="font-tech text-[11px] font-semibold uppercase tracking-[0.14em] rounded-md bg-[#F4F5F7] px-2.5 py-1 text-[#111317]">
-                      {cert.code}
-                    </span>
                   </div>
-                  <h3 className="text-base font-semibold text-[#111317]">
-                    {cert.title}
-                  </h3>
-                  <p className="mt-2 text-xs sm:text-sm text-[#4E535E] leading-relaxed">
-                    {cert.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -580,29 +457,32 @@ export default function AboutPage() {
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
           <Reveal className="max-w-2xl mb-12">
             <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-              Why Buy From NEXOLITE
+              {aboutPage.benefitsEyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
-              Designed for Modern Aerospace &amp; Fleet Procurement
+              {aboutPage.benefitsHeading}
             </h2>
           </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {PRODUCT_BENEFITS.map((benefit, idx) => (
-              <Reveal key={benefit.title} delayMs={idx * 70}>
-                <div className="group rounded-2xl border border-black/[0.07] bg-[#F4F5F7]/45 p-6 h-full hover:bg-white hover:border-[#EA580C]/40 hover:shadow-md transition-all duration-300">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-black/[0.07] text-[#EA580C] mb-4 group-hover:bg-[#EA580C] group-hover:text-white transition-colors">
-                    <benefit.icon className="h-5 w-5" />
+            {aboutPage.benefits.map((benefit, idx) => {
+              const BenefitIcon = BENEFIT_ICONS[idx % BENEFIT_ICONS.length];
+              return (
+                <Reveal key={`${benefit.title}-${idx}`} delayMs={idx * 70}>
+                  <div className="group rounded-2xl border border-black/[0.07] bg-[#F4F5F7]/45 p-6 h-full hover:bg-white hover:border-[#EA580C]/40 hover:shadow-md transition-all duration-300">
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-black/[0.07] text-[#EA580C] mb-4 group-hover:bg-[#EA580C] group-hover:text-white transition-colors">
+                      <BenefitIcon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-base font-semibold text-[#111317]">
+                      {benefit.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
+                      {benefit.desc}
+                    </p>
                   </div>
-                  <h3 className="text-base font-semibold text-[#111317]">
-                    {benefit.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
-                    {benefit.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -612,10 +492,10 @@ export default function AboutPage() {
         <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-10">
           <Reveal className="text-center max-w-2xl mx-auto mb-14">
             <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-              Our Journey
+              {aboutPage.timelineEyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#111317]">
-              How NEXOLITE Grew Into a Trusted Supply Partner
+              {aboutPage.timelineHeading}
             </h2>
           </Reveal>
 
@@ -627,11 +507,11 @@ export default function AboutPage() {
             />
 
             <div className="space-y-8 md:space-y-12">
-              {TIMELINE_MILESTONES.map((item, idx) => {
+              {aboutPage.milestones.map((item, idx) => {
                 const isEven = idx % 2 === 0;
                 return (
                   <Reveal
-                    key={item.year}
+                    key={`${item.year}-${idx}`}
                     direction={isEven ? "left" : "right"}
                     delayMs={idx * 90}
                   >
@@ -681,10 +561,10 @@ export default function AboutPage() {
           <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-                Core Inventory Divisions
+                {aboutPage.divisionsEyebrow}
               </p>
               <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317]">
-                What We Supply Across the Airframe
+                {aboutPage.divisionsHeading}
               </h2>
             </div>
             <Link
@@ -697,39 +577,42 @@ export default function AboutPage() {
           </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {CAPABILITY_CARDS.map((card, idx) => (
-              <Reveal key={card.title} delayMs={idx * 80}>
-                <Link
-                  href={card.href}
-                  className={`group flex flex-col justify-between h-full rounded-2xl border border-black/[0.06] ${card.bg} overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg`}
-                >
-                  <div className="p-5">
-                    <p className="font-tech text-[10px] uppercase tracking-[0.16em] text-[#7C828E]">
-                      {card.eyebrow}
-                    </p>
-                    <h3 className="mt-1.5 text-lg font-semibold text-[#111317]">
-                      {card.title}
-                    </h3>
-                    <p className="mt-2 text-xs sm:text-sm text-[#4E535E] leading-relaxed">
-                      {card.desc}
-                    </p>
-                  </div>
-                  <div className="px-5 pb-5 space-y-4">
-                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.06] bg-white">
-                      <img
-                        src={card.image}
-                        alt={card.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
+            {aboutPage.divisions.map((card, idx) => {
+              const bgClass = CAPABILITY_BGS[idx % CAPABILITY_BGS.length];
+              return (
+                <Reveal key={`${card.title}-${idx}`} delayMs={idx * 80}>
+                  <Link
+                    href={card.href || "/products"}
+                    className={`group flex flex-col justify-between h-full rounded-2xl border border-black/[0.06] ${bgClass} overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg`}
+                  >
+                    <div className="p-5">
+                      <p className="font-tech text-[10px] uppercase tracking-[0.16em] text-[#7C828E]">
+                        {card.eyebrow}
+                      </p>
+                      <h3 className="mt-1.5 text-lg font-semibold text-[#111317]">
+                        {card.title}
+                      </h3>
+                      <p className="mt-2 text-xs sm:text-sm text-[#4E535E] leading-relaxed">
+                        {card.desc}
+                      </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EA580C]">
-                      Explore Division
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                    </span>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
+                    <div className="px-5 pb-5 space-y-4">
+                      <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.06] bg-white">
+                        <img
+                          src={card.image || "/images/prod-turbine-blade.jpg"}
+                          alt={card.title}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EA580C]">
+                        Explore Division
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </span>
+                    </div>
+                  </Link>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -739,34 +622,37 @@ export default function AboutPage() {
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
           <Reveal className="max-w-2xl mb-12">
             <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-              Procurement Workflow
+              {aboutPage.workflowEyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317]">
-              From Part Number Enquiry to Hangar Delivery
+              {aboutPage.workflowHeading}
             </h2>
           </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {WORKFLOW_STEPS.map((item, idx) => (
-              <Reveal key={item.step} delayMs={idx * 90}>
-                <div className="group rounded-2xl border border-black/[0.06] bg-[#F4F5F7]/50 p-6 h-full hover:bg-white hover:border-[#111317]/25 hover:shadow-md transition-all duration-300">
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#111317] text-white group-hover:bg-[#EA580C] transition-colors">
-                      <item.icon className="h-5 w-5" />
+            {aboutPage.workflowSteps.map((item, idx) => {
+              const WorkflowIcon = WORKFLOW_ICONS[idx % WORKFLOW_ICONS.length];
+              return (
+                <Reveal key={`${item.step}-${idx}`} delayMs={idx * 90}>
+                  <div className="group rounded-2xl border border-black/[0.06] bg-[#F4F5F7]/50 p-6 h-full hover:bg-white hover:border-[#111317]/25 hover:shadow-md transition-all duration-300">
+                    <div className="flex items-center justify-between mb-5">
+                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#111317] text-white group-hover:bg-[#EA580C] transition-colors">
+                        <WorkflowIcon className="h-5 w-5" />
+                      </div>
+                      <span className="font-tech text-xl font-semibold text-black/15">
+                        {item.step}
+                      </span>
                     </div>
-                    <span className="font-tech text-xl font-semibold text-black/15">
-                      {item.step}
-                    </span>
+                    <h3 className="text-base font-semibold text-[#111317]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
+                      {item.desc}
+                    </p>
                   </div>
-                  <h3 className="text-base font-semibold text-[#111317]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -774,7 +660,7 @@ export default function AboutPage() {
       {/* 6. CORPORATE LOCATIONS & CTA BANNER */}
       <section className="relative bg-[#111317] text-white overflow-hidden">
         <img
-          src="/images/enquiry-banner.jpg"
+          src={aboutPage.ctaBannerImage || "/images/enquiry-banner.jpg"}
           alt="NEXOLITE aerospace facility"
           className="absolute inset-0 h-full w-full object-cover opacity-20"
         />
@@ -786,12 +672,10 @@ export default function AboutPage() {
                 <span>{brand.companyName}</span>
               </div>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-white">
-                Need Urgent Aircraft Spares or Fleet Quotes?
+                {aboutPage.ctaHeading}
               </h2>
               <p className="text-sm sm:text-base text-white/75 max-w-2xl leading-relaxed">
-                Connect directly with our Sonipat Parts Division or New Delhi
-                corporate office for immediate pricing, trace verification, and
-                AOG dispatch.
+                {aboutPage.ctaSubtitle}
               </p>
               <div className="pt-3 flex flex-wrap gap-3">
                 <Link

@@ -26,27 +26,14 @@ const ENQUIRY_TYPES = [
   { id: "Fleet Contract", label: "Fleet / MRO Bulk" },
 ] as const;
 
-const CONTACT_FAQS = [
-  {
-    q: "How fast do you respond to AOG & urgent part requests?",
-    a: "Urgent AOG enquiries submitted via our priority toggle, phone, or WhatsApp desk are reviewed immediately by our duty team, with availability and dispatch options shared within hours.",
-  },
-  {
-    q: "What traceability documentation is included with shipments?",
-    a: "Depending on part condition (NE, OH, SV), shipments include FAA 8130-3, EASA Form 1, OEM Certificate of Conformance (CoC), or back-to-birth trace logs.",
-  },
-  {
-    q: "Can we submit a multi-line Bill of Materials (BOM)?",
-    a: "Yes. Paste your part numbers, quantities, and target aircraft platform in the RFQ form or email our sales desk directly for a consolidated line-item quotation.",
-  },
-  {
-    q: "Where do you dispatch orders from?",
-    a: "Orders are picked, inspected, and packed to ATA Spec 300 / ESD standards from our Sonipat Aviation Parts Division and New Delhi hubs for domestic and international delivery.",
-  },
+const HIGHLIGHT_STYLES = [
+  { icon: ShieldCheck, bg: "bg-[#FFF6EC]" },
+  { icon: FileCheck2, bg: "bg-[#ECFDF3]" },
+  { icon: Globe2, bg: "bg-[#EFF6FF]" },
 ];
 
 export default function ContactPage() {
-  const { brand, addEnquiry } = useBrand();
+  const { brand, contactPage, addEnquiry } = useBrand();
 
   const [enquiryType, setEnquiryType] = useState<string>("Standard RFQ");
   const [partNumbers, setPartNumbers] = useState("");
@@ -107,27 +94,23 @@ export default function ContactPage() {
             <div className="animate-hero-line-1 inline-flex items-center gap-2 rounded-full bg-white border border-black/[0.08] px-3.5 py-1.5 shadow-xs">
               <span className="h-2 w-2 rounded-full bg-[#EA580C] animate-pulse-orange" />
               <span className="font-tech text-[10.5px] uppercase tracking-[0.18em] text-[#4E535E]">
-                24/7 AOG Desk &amp; Commercial RFQ
+                {contactPage.heroBadge}
               </span>
             </div>
 
             <h1 className="animate-hero-line-1 font-display text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-[#111317] leading-[1.08]">
-              Direct Line to Certified{" "}
-              <span className="text-[#EA580C]">Aerospace Supply.</span>
+              {contactPage.heroTitle}{" "}
+              <span className="text-[#EA580C]">
+                {contactPage.heroHighlight}
+              </span>
             </h1>
 
             <p className="animate-hero-line-2 text-base sm:text-lg text-[#4E535E] leading-relaxed max-w-2xl">
-              Submit part numbers for rapid pricing, verify FAA 8130-3 / EASA
-              Form 1 tag availability, or escalate an urgent AOG requirement
-              directly to our {brand.companyName} team.
+              {contactPage.heroSubtitle}
             </p>
 
             <div className="animate-hero-line-2 pt-2 flex flex-wrap gap-2.5">
-              {[
-                "Rapid AOG Turnaround",
-                "FAA 8130-3 & EASA Form 1 Trace",
-                "Direct WhatsApp & Phone Desk",
-              ].map((badge) => (
+              {contactPage.heroBadges.map((badge) => (
                 <span
                   key={badge}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-black/[0.07] px-3 py-1.5 text-xs font-medium text-[#111317]"
@@ -252,9 +235,7 @@ export default function ContactPage() {
 
                   <div className="flex items-center gap-3 pt-3 border-t border-white/10 text-xs text-white/80">
                     <Clock className="h-4 w-4 text-[#EA580C] shrink-0" />
-                    <span>
-                      Mon – Sat: 8:00 AM – 8:00 PM IST &bull; 24/7 AOG Priority
-                    </span>
+                    <span>{contactPage.officeHoursText}</span>
                   </div>
                 </div>
               </Reveal>
@@ -267,10 +248,10 @@ export default function ContactPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-black/[0.06]">
                     <div>
                       <p className="font-tech text-[10.5px] uppercase tracking-[0.18em] text-[#EA580C]">
-                        Submit Request
+                        {contactPage.formEyebrow}
                       </p>
                       <h2 className="mt-1 font-display text-2xl font-semibold text-[#111317]">
-                        Parts RFQ &amp; General Enquiry
+                        {contactPage.formHeading}
                       </h2>
                     </div>
 
@@ -444,42 +425,27 @@ export default function ContactPage() {
       <section className="py-12 lg:py-16 bg-[#F4F5F7]/60 border-b border-black/[0.06]">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              {
-                icon: ShieldCheck,
-                bg: "bg-[#FFF6EC]",
-                title: "Verified Tag & Trace",
-                desc: "Every quotation clearly confirms condition codes and FAA 8130-3 / EASA Form 1 availability upfront.",
-              },
-              {
-                icon: FileCheck2,
-                bg: "bg-[#ECFDF3]",
-                title: "Fast BOM Quoting",
-                desc: "Send multi-line procurement lists for consolidated pricing and scheduled dispatch planning.",
-              },
-              {
-                icon: Globe2,
-                bg: "bg-[#EFF6FF]",
-                title: "Global Courier Ready",
-                desc: "ATA Spec 300 and ESD-safe packing from our Sonipat & New Delhi warehouses to your hangar.",
-              },
-            ].map((item, idx) => (
-              <Reveal key={item.title} delayMs={idx * 80}>
-                <div
-                  className={`rounded-2xl border border-black/[0.06] ${item.bg} p-6 h-full hover:-translate-y-1 hover:shadow-md transition-all duration-300`}
-                >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-black/[0.06] text-[#EA580C] mb-4">
-                    <item.icon className="h-5 w-5" />
+            {contactPage.highlights.map((item, idx) => {
+              const style = HIGHLIGHT_STYLES[idx % HIGHLIGHT_STYLES.length];
+              const HighlightIcon = style.icon;
+              return (
+                <Reveal key={`${item.title}-${idx}`} delayMs={idx * 80}>
+                  <div
+                    className={`rounded-2xl border border-black/[0.06] ${style.bg} p-6 h-full hover:-translate-y-1 hover:shadow-md transition-all duration-300`}
+                  >
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-black/[0.06] text-[#EA580C] mb-4">
+                      <HighlightIcon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-base font-semibold text-[#111317]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
+                      {item.desc}
+                    </p>
                   </div>
-                  <h3 className="text-base font-semibold text-[#111317]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-[#4E535E] leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -490,19 +456,19 @@ export default function ContactPage() {
           <Reveal>
             <div className="text-center mb-8">
               <p className="font-tech text-[11px] uppercase tracking-[0.2em] text-[#EA580C]">
-                Common Questions
+                {contactPage.faqEyebrow}
               </p>
               <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317]">
-                Procurement &amp; Dispatch FAQs
+                {contactPage.faqHeading}
               </h2>
             </div>
 
             <div className="space-y-3">
-                {CONTACT_FAQS.map((faq, idx) => {
+                {contactPage.faqs.map((faq, idx) => {
                   const isOpen = openFaq === idx;
                   return (
                     <div
-                      key={faq.q}
+                      key={`${faq.q}-${idx}`}
                       className="rounded-xl border border-black/[0.08] bg-[#F4F5F7]/40 overflow-hidden transition-colors hover:border-black/[0.16]"
                     >
                       <button

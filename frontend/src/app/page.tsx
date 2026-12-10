@@ -20,26 +20,7 @@ import { PartnerLogosSlider } from "@/components/PartnerLogosSlider";
 import { Reveal } from "@/components/Reveal";
 import { EnquiryAuthGate } from "@/components/EnquiryAuthGate";
 
-const TESTIMONIALS = [
-  {
-    name: "Rajesh Kulkarni",
-    company: "SkyLine MRO Services",
-    quote:
-      "NEXOLITE has streamlined our AOG consumables and rotable sourcing. Their FAA 8130-3 paperwork verification saves our receiving team hours every week.",
-  },
-  {
-    name: "Ananya Deshmukh",
-    company: "AeroFleet India",
-    quote:
-      "Consistent stock availability from their Sonipat hub and transparent lead times. Whenever we escalate an urgent requirement, their team responds immediately.",
-  },
-  {
-    name: "Vikramaditya Nair",
-    company: "Horizon Aviation",
-    quote:
-      "Dependable partner for aerospace sealants, brake assemblies, and hydraulic spares. Every batch arrives well-packed with complete trace documentation.",
-  },
-];
+const ACHIEVEMENT_ICONS = [Building2, Users, CheckCircle2, Globe2];
 
 const ABOUT_IMAGES = [
   "/images/company-intro.jpg",
@@ -119,9 +100,13 @@ function AnimatedCounter({
 }
 
 export default function HomePage() {
-  const { categories, brand, addEnquiry } = useBrand();
+  const { categories, brand, homeSections, addEnquiry } = useBrand();
   const [aboutIdx, setAboutIdx] = useState(0);
   const [testimonialIdx, setTestimonialIdx] = useState(0);
+
+  const testimonials = homeSections.testimonials;
+  const activeTestimonialIdx =
+    testimonials.length > 0 ? testimonialIdx % testimonials.length : 0;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -140,11 +125,12 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (testimonials.length <= 1) return;
     const t = window.setInterval(() => {
-      setTestimonialIdx((i) => (i + 1) % TESTIMONIALS.length);
+      setTestimonialIdx((i) => (i + 1) % testimonials.length);
     }, 6000);
     return () => window.clearInterval(t);
-  }, []);
+  }, [testimonials.length]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -283,103 +269,94 @@ export default function HomePage() {
           <Reveal>
             <div className="nx-section-title">
               <h3>
-                Achieve<span>ments</span>
+                {homeSections.achievementsPrefix}
+                <span>{homeSections.achievementsHighlight}</span>
               </h3>
             </div>
           </Reveal>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-            {[
-              {
-                icon: Building2,
-                target: 8,
-                suffix: "+",
-                label: "Years in Business",
-              },
-              {
-                icon: Users,
-                target: 98,
-                suffix: "%",
-                label: "Customer Satisfaction",
-              },
-              {
-                icon: CheckCircle2,
-                target: 150,
-                suffix: "+",
-                label: "Customers",
-              },
-              {
-                icon: Globe2,
-                target: 40,
-                suffix: "+",
-                label: "Global supplier base",
-              },
-            ].map((item, idx) => (
-              <Reveal key={item.label} delayMs={idx * 70}>
-                <div className="rounded-xl border border-black/[0.06] bg-[#F4F5F7] px-4 py-8 text-center hover:border-[#EA580C]/40 hover:shadow-md transition-all">
-                  <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EA580C] text-white">
-                    <item.icon className="h-5 w-5" />
+            {homeSections.achievements.map((item, idx) => {
+              const Icon = ACHIEVEMENT_ICONS[idx % ACHIEVEMENT_ICONS.length];
+              return (
+                <Reveal key={`${item.label}-${idx}`} delayMs={idx * 70}>
+                  <div className="rounded-xl border border-black/[0.06] bg-[#F4F5F7] px-4 py-8 text-center hover:border-[#EA580C]/40 hover:shadow-md transition-all">
+                    <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EA580C] text-white">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <p className="font-display text-3xl sm:text-4xl font-bold text-[#111317]">
+                      <AnimatedCounter
+                        target={item.target}
+                        suffix={item.suffix}
+                      />
+                    </p>
+                    <p className="mt-2 text-sm text-[#7C828E]">{item.label}</p>
                   </div>
-                  <p className="font-display text-3xl sm:text-4xl font-bold text-[#111317]">
-                    <AnimatedCounter
-                      target={item.target}
-                      suffix={item.suffix}
-                    />
-                  </p>
-                  <p className="mt-2 text-sm text-[#7C828E]">{item.label}</p>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Testimonials */}
-      <section
-        id="testimonials"
-        className="relative py-16 sm:py-20 bg-[#111317] text-white overflow-hidden"
-      >
-        <div
-          className="absolute inset-0 opacity-25 bg-cover bg-center"
-          style={{ backgroundImage: "url(/images/industry-aviation.jpg)" }}
-        />
-        <div className="absolute inset-0 bg-[#111317]/80" />
+      {testimonials.length > 0 && (
+        <section
+          id="testimonials"
+          className="relative py-16 sm:py-20 bg-[#111317] text-white overflow-hidden"
+        >
+          <div
+            className="absolute inset-0 opacity-25 bg-cover bg-center"
+            style={{
+              backgroundImage: `url(${homeSections.testimonialsBackgroundImage || "/images/industry-aviation.jpg"})`,
+            }}
+          />
+          <div className="absolute inset-0 bg-[#111317]/80" />
 
-        <div className="relative z-10 max-w-[900px] mx-auto px-4 sm:px-6 text-center">
-          <div className="nx-section-title !pb-8">
-            <h3 className="!text-white">
-              Testi<span className="!text-[#EA580C]">monials</span>
-            </h3>
+          <div className="relative z-10 max-w-[900px] mx-auto px-4 sm:px-6 text-center">
+            <div className="nx-section-title !pb-8">
+              <h3 className="!text-white">
+                {homeSections.testimonialsPrefix}
+                <span className="!text-[#EA580C]">
+                  {homeSections.testimonialsHighlight}
+                </span>
+              </h3>
+            </div>
+
+            {testimonials.map((item, idx) =>
+              idx === activeTestimonialIdx ? (
+                <div
+                  key={`${item.name}-${idx}`}
+                  className="animate-nexolite-reveal"
+                >
+                  <Quote className="mx-auto h-8 w-8 text-white/40 mb-4" />
+                  <p className="text-base sm:text-lg leading-relaxed text-white/95 font-light">
+                    {item.quote}
+                  </p>
+                  <h4 className="mt-6 text-lg font-bold text-white">
+                    {item.name}
+                  </h4>
+                  <p className="text-sm text-[#EA580C]">{item.company}</p>
+                </div>
+              ) : null
+            )}
+
+            <div className="mt-8 flex items-center justify-center gap-2">
+              {testimonials.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Go to slide ${idx + 1}`}
+                  onClick={() => setTestimonialIdx(idx)}
+                  className={`h-2.5 w-2.5 rounded-full cursor-pointer transition-colors ${
+                    idx === activeTestimonialIdx ? "bg-white" : "bg-white/35"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
-
-          {TESTIMONIALS.map((item, idx) =>
-            idx === testimonialIdx ? (
-              <div key={item.name} className="animate-nexolite-reveal">
-                <Quote className="mx-auto h-8 w-8 text-white/40 mb-4" />
-                <p className="text-base sm:text-lg leading-relaxed text-white/95 font-light">
-                  {item.quote}
-                </p>
-                <h4 className="mt-6 text-lg font-bold text-white">{item.name}</h4>
-                <p className="text-sm text-[#EA580C]">{item.company}</p>
-              </div>
-            ) : null
-          )}
-
-          <div className="mt-8 flex items-center justify-center gap-2">
-            {TESTIMONIALS.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                aria-label={`Go to slide ${idx + 1}`}
-                onClick={() => setTestimonialIdx(idx)}
-                className={`h-2.5 w-2.5 rounded-full cursor-pointer transition-colors ${
-                  idx === testimonialIdx ? "bg-white" : "bg-white/35"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Contact */}
       <section id="contact-section" className="py-14 sm:py-16 bg-[#F4F5F7]">
