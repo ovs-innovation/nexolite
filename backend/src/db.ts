@@ -263,6 +263,15 @@ export interface PartnershipApplication {
   createdAt: string;
 }
 
+export interface RegisteredPartner {
+  id: string;
+  name: string;
+  partnerType: PartnerType;
+  address?: string;
+  mobile?: string;
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   brand: BrandSettings;
   categories: CategoryInfo[];
@@ -278,6 +287,7 @@ export interface DatabaseSchema {
   users?: UserAccount[];
   otpCodes?: OtpRecord[];
   partnershipApplications?: PartnershipApplication[];
+  registeredPartners?: RegisteredPartner[];
   products: Product[];
   enquiries: Enquiry[];
 }

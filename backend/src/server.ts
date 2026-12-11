@@ -28,6 +28,7 @@ import {
   OtpRecord,
   PartnershipApplication,
   PartnerType,
+  RegisteredPartner,
 } from "./db.js";
 import {
   sendEnquiryNotificationEmail,
@@ -52,6 +53,7 @@ import {
   OtpModel,
   PartnershipApplicationModel,
   ProductModel,
+  RegisteredPartnerModel,
   SiteConfigModel,
   UserModel,
 } from "./mongo.js";
@@ -537,6 +539,81 @@ app.post("/api/partners/apply", async (req, res) => {
   res.status(201).json({ ...saved, emailSent });
 });
 
+app.get("/api/registered-partners", async (_req, res) => {
+  if (isMongoConnected()) {
+    const docs = await RegisteredPartnerModel.find()
+      .sort({ savedAt: -1 })
+      .lean();
+    res.json(docs.map((d) => cleanDoc(d as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  res.json(db.registeredPartners || []);
+});
+
+app.get("/api/admin/registered-partners", requireAdmin, async (_req, res) => {
+  if (isMongoConnected()) {
+    const docs = await RegisteredPartnerModel.find()
+      .sort({ savedAt: -1 })
+      .lean();
+    res.json(docs.map((d) => cleanDoc(d as Record<string, unknown>)));
+    return;
+  }
+  const db = readDb();
+  res.json(db.registeredPartners || []);
+});
+
+app.post("/api/admin/registered-partners", requireAdmin, async (req, res) => {
+  const body = req.body as Partial<RegisteredPartner>;
+  const name = body.name?.trim() || "";
+  const partnerType: PartnerType =
+    body.partnerType === "Dealership" ? "Dealership" : "Distributorship";
+
+  if (!name) {
+    res.status(400).json({ error: "Partner / Distributor name is required" });
+    return;
+  }
+
+  const created: RegisteredPartner = {
+    id: `RPT-${Date.now().toString(36)}`,
+    name,
+    partnerType,
+    address: body.address?.trim() || "",
+    mobile: body.mobile?.trim() || "",
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  if (isMongoConnected()) {
+    const doc = await RegisteredPartnerModel.create(created);
+    res.status(201).json(cleanDoc(doc.toObject()));
+    return;
+  }
+
+  const db = readDb();
+  db.registeredPartners = [created, ...(db.registeredPartners || [])];
+  writeDb(db);
+  res.status(201).json(created);
+});
+
+app.delete(
+  "/api/admin/registered-partners/:id",
+  requireAdmin,
+  async (req, res) => {
+    if (isMongoConnected()) {
+      await RegisteredPartnerModel.deleteOne({ id: req.params.id });
+      res.json({ ok: true });
+      return;
+    }
+
+    const db = readDb();
+    db.registeredPartners = (db.registeredPartners || []).filter(
+      (p) => p.id !== req.params.id
+    );
+    writeDb(db);
+    res.json({ ok: true });
+  }
+);
+
 app.get("/api/admin/partners", requireAdmin, async (_req, res) => {
   if (isMongoConnected()) {
     const docs = await PartnershipApplicationModel.find()
@@ -547,6 +624,61 @@ app.get("/api/admin/partners", requireAdmin, async (_req, res) => {
   }
   const db = readDb();
   res.json(db.partnershipApplications || []);
+});
+
+app.patch("/api/admin/partners/:id", requireAdmin, async (req, res) => {
+  const status = req.body?.status as PartnershipApplication["status"] | undefined;
+  const allowedStatuses: PartnershipApplication["status"][] = [
+    "new",
+    "reviewed",
+    "approved",
+    "rejected",
+  ];
+  if (!status || !allowedStatuses.includes(status)) {
+    res.status(400).json({ error: "Invalid application status" });
+    return;
+  }
+
+  if (isMongoConnected()) {
+    const updated = await PartnershipApplicationModel.findOneAndUpdate(
+      { id: req.params.id },
+      { status },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      res.status(404).json({ error: "Application not found" });
+      return;
+    }
+    res.json(cleanDoc(updated as Record<string, unknown>));
+    return;
+  }
+
+  const db = readDb();
+  const list = db.partnershipApplications || [];
+  const idx = list.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: "Application not found" });
+    return;
+  }
+  list[idx] = { ...list[idx], status };
+  db.partnershipApplications = list;
+  writeDb(db);
+  res.json(list[idx]);
+});
+
+app.delete("/api/admin/partners/:id", requireAdmin, async (req, res) => {
+  if (isMongoConnected()) {
+    await PartnershipApplicationModel.deleteOne({ id: req.params.id });
+    res.json({ ok: true });
+    return;
+  }
+
+  const db = readDb();
+  db.partnershipApplications = (db.partnershipApplications || []).filter(
+    (p) => p.id !== req.params.id
+  );
+  writeDb(db);
+  res.json({ ok: true });
 });
 
 // ========================

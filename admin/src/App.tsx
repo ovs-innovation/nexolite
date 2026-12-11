@@ -11,6 +11,7 @@ import {
   EyeOff,
   FileText,
   FolderTree,
+  Handshake,
   Images,
   Inbox,
   LayoutDashboard,
@@ -44,7 +45,9 @@ import {
   HeroSlide,
   HomeSectionsSettings,
   JobOpening,
+  PartnershipApplication,
   Product,
+  RegisteredPartner,
   RegisteredUser,
   resolveDocumentUrl,
   setToken,
@@ -53,6 +56,7 @@ import { AboutPageEditor } from "./AboutPageEditor";
 import { ContactPageEditor } from "./ContactPageEditor";
 import { DistributorsEditor } from "./DistributorsEditor";
 import { HomeSectionsEditor } from "./HomeSectionsEditor";
+import { PartnersManager } from "./PartnersManager";
 
 type AdminTab =
   | "dashboard"
@@ -65,6 +69,7 @@ type AdminTab =
   | "categories"
   | "blogs"
   | "careers"
+  | "partners"
   | "enquiries"
   | "users"
   | "website";
@@ -209,6 +214,12 @@ export default function App() {
     useState<HomeSectionsSettings | null>(null);
   const [homeSaving, setHomeSaving] = useState(false);
   const [homeSavedNotice, setHomeSavedNotice] = useState("");
+  const [registeredPartners, setRegisteredPartners] = useState<
+    RegisteredPartner[]
+  >([]);
+  const [partnerApplications, setPartnerApplications] = useState<
+    PartnershipApplication[]
+  >([]);
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(
     null,
   );
@@ -315,6 +326,8 @@ export default function App() {
         contactPageRes,
         distRes,
         homeSectionsRes,
+        regPartnersRes,
+        partnerAppsRes,
       ] = await Promise.all([
         apiFetch<Product[]>("/api/admin/products"),
         apiFetch<CategoryInfo[]>("/api/categories"),
@@ -330,6 +343,8 @@ export default function App() {
         apiFetch<ContactPageSettings>("/api/admin/contact-page"),
         apiFetch<DistributorSettings>("/api/admin/distributors"),
         apiFetch<HomeSectionsSettings>("/api/admin/home-sections"),
+        apiFetch<RegisteredPartner[]>("/api/admin/registered-partners"),
+        apiFetch<PartnershipApplication[]>("/api/admin/partners"),
       ]);
       setProducts(prods);
       setCategories(cats);
@@ -345,6 +360,8 @@ export default function App() {
       setContactPage(contactPageRes);
       setDistributors(distRes);
       setHomeSections(homeSectionsRes);
+      setRegisteredPartners(regPartnersRes);
+      setPartnerApplications(partnerAppsRes);
     } catch {
       setAuthToken(null);
     } finally {
@@ -1279,6 +1296,12 @@ export default function App() {
     { id: "categories", label: "Categories", icon: FolderTree },
     { id: "blogs", label: "Blogs", icon: BookOpen },
     { id: "careers", label: "Careers", icon: Briefcase },
+    {
+      id: "partners",
+      label: "Our Partners",
+      icon: Handshake,
+      badge: registeredPartners.length || undefined,
+    },
     {
       id: "enquiries",
       label: "Enquiries",
@@ -3460,6 +3483,15 @@ export default function App() {
             onSave={handleSaveHomeSections}
             saving={homeSaving}
             savedNotice={homeSavedNotice}
+          />
+        )}
+
+        {activeTab === "partners" && (
+          <PartnersManager
+            registeredPartners={registeredPartners}
+            onChangeRegistered={setRegisteredPartners}
+            applications={partnerApplications}
+            onChangeApplications={setPartnerApplications}
           />
         )}
 

@@ -1,1 +1,1 @@
-{"root":["./src/aboutpageeditor.tsx","./src/app.tsx","./src/contactpageeditor.tsx","./src/distributorseditor.tsx","./src/homesectionseditor.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.7.3"}
+{"root":["./src/aboutpageeditor.tsx","./src/app.tsx","./src/contactpageeditor.tsx","./src/distributorseditor.tsx","./src/homesectionseditor.tsx","./src/partnersmanager.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.7.3"}

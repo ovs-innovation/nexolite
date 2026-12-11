@@ -23,6 +23,7 @@ import {
   PartnershipApplication,
   Product,
   readDb,
+  RegisteredPartner,
   UserAccount,
 } from "./db.js";
 
@@ -203,6 +204,22 @@ const PartnershipApplicationSchema = new Schema<PartnershipApplication>(
   { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
 );
 
+const RegisteredPartnerSchema = new Schema<RegisteredPartner>(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    name: { type: String, required: true },
+    partnerType: {
+      type: String,
+      enum: ["Distributorship", "Dealership"],
+      required: true,
+    },
+    address: { type: String, default: "" },
+    mobile: { type: String, default: "" },
+    createdAt: { type: String, required: true },
+  },
+  { timestamps: { createdAt: "savedAt", updatedAt: "updatedAt" } }
+);
+
 export const ProductModel =
   mongoose.models.Product || mongoose.model<Product>("Product", ProductSchema);
 export const CategoryModel =
@@ -225,6 +242,12 @@ export const PartnershipApplicationModel =
   mongoose.model<PartnershipApplication>(
     "PartnershipApplication",
     PartnershipApplicationSchema
+  );
+export const RegisteredPartnerModel =
+  mongoose.models.RegisteredPartner ||
+  mongoose.model<RegisteredPartner>(
+    "RegisteredPartner",
+    RegisteredPartnerSchema
   );
 export const SiteConfigModel =
   mongoose.models.SiteConfig ||

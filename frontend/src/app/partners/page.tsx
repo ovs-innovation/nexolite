@@ -18,12 +18,25 @@ import { useBrand } from "@/context/BrandContext";
 
 type PartnerType = "Distributorship" | "Dealership";
 
+interface RegisteredPartner {
+  id: string;
+  name: string;
+  partnerType: PartnerType;
+  address?: string;
+  mobile?: string;
+  createdAt: string;
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export default function PartnersPage() {
   const { brand } = useBrand();
   const formRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [registeredPartners, setRegisteredPartners] = useState<
+    RegisteredPartner[]
+  >([]);
 
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -46,6 +59,15 @@ export default function PartnersPage() {
     if (t === "Distributorship" || t === "Dealership") {
       setPartnerType(t);
     }
+
+    fetch(`${API_URL}/api/registered-partners`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setRegisteredPartners(data as RegisteredPartner[]);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const selectAndFocusForm = (type: PartnerType) => {
@@ -399,7 +421,68 @@ export default function PartnersPage() {
         </div>
       </section>
 
-      {/* 4. Bottom Single-Line Apply Link */}
+      {/* Registered Distributors & Dealers */}
+      {registeredPartners.length > 0 && (
+        <section className="py-10 lg:py-12 bg-white border-b border-black/[0.06]">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <span className="font-tech text-[10.5px] uppercase tracking-[0.18em] text-[#EA580C]">
+                  Authorized Network
+                </span>
+                <h2 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317]">
+                  Registered Distributors &amp; Dealers
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-[#4E535E]">
+                Verified NEXOLITE distribution &amp; dealership partners.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {registeredPartners.map((partner) => (
+                <div
+                  key={partner.id}
+                  className="rounded-2xl border border-black/[0.08] bg-[#F4F5F7]/50 p-5 space-y-3 hover:bg-white hover:border-[#EA580C]/40 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-base font-semibold text-[#111317] leading-snug">
+                      {partner.name}
+                    </h3>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF6EC] border border-[#FDBA74]/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#C2410C] shrink-0">
+                      {partner.partnerType === "Distributorship" ? (
+                        <Building2 className="h-3 w-3" />
+                      ) : (
+                        <Store className="h-3 w-3" />
+                      )}
+                      {partner.partnerType}
+                    </span>
+                  </div>
+
+                  {partner.address || partner.mobile ? (
+                    <div className="space-y-1 text-xs text-[#4E535E]">
+                      {partner.address ? (
+                        <p className="flex items-start gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 text-[#EA580C] shrink-0 mt-0.5" />
+                          <span>{partner.address}</span>
+                        </p>
+                      ) : null}
+                      {partner.mobile ? (
+                        <p className="flex items-center gap-1.5">
+                          <Phone className="h-3.5 w-3.5 text-[#EA580C] shrink-0" />
+                          <span>{partner.mobile}</span>
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Bottom Single-Line Apply Link */}
       <section className="bg-[#181B22] text-white border-b border-white/10">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-center">
           <span className="text-[#D1D5DB] font-medium">

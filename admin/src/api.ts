@@ -238,6 +238,29 @@ export interface BrandSettings {
   registeredAddress: string;
 }
 
+export type PartnerType = "Distributorship" | "Dealership";
+
+export interface RegisteredPartner {
+  id: string;
+  name: string;
+  partnerType: PartnerType;
+  address?: string;
+  mobile?: string;
+  createdAt: string;
+}
+
+export interface PartnershipApplication {
+  id: string;
+  name: string;
+  address: string;
+  mobile: string;
+  partnerType: PartnerType;
+  email?: string;
+  notes?: string;
+  status: "new" | "reviewed" | "approved" | "rejected";
+  createdAt: string;
+}
+
 const TOKEN_KEY = "nexolite_admin_jwt";
 
 export function getToken(): string | null {
