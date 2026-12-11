@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
 
-type PartnerType = "Distributor" | "Dealer";
+type PartnerType = "Distributorship" | "Dealership";
 
 interface RegisteredPartner {
   id: string;
@@ -168,7 +168,7 @@ export default function PartnersPage() {
                     {
                       step: "01",
                       title: "Select Type & Enter Details",
-                      desc: "Choose Distributorship or Dealership and provide your name, mobile number, and address.",
+                      desc: "Choose Distributor or Dealer and provide your name, mobile number, and address.",
                     },
                     {
                       step: "02",
@@ -269,7 +269,7 @@ export default function PartnersPage() {
                       Type of Partner *
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {(["Distributor", "Dealer"] as PartnerType[]).map(
+                      {(["Distributorship", "Dealership"] as PartnerType[]).map(
                         (type) => {
                           const selected = partnerType === type;
                           return (
@@ -293,7 +293,7 @@ export default function PartnersPage() {
                                   />
                                 )}
                                 <span className="text-sm font-semibold">
-                                  {type}
+                                  {type === "Distributorship" ? "Distributor" : "Dealer"}
                                 </span>
                               </div>
                               <span
@@ -429,7 +429,7 @@ export default function PartnersPage() {
                   Authorized Network
                 </span>
                 <h2 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111317]">
-                  Registered Distributors &amp; Dealers
+                  Registered Distributor &amp; Dealer
                 </h2>
               </div>
             </div>
@@ -445,12 +445,12 @@ export default function PartnersPage() {
                       {partner.name}
                     </h3>
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF6EC] border border-[#FDBA74]/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#C2410C] shrink-0">
-                      {partner.partnerType === "Distributors" ? (
+                      {partner.partnerType === "Distributorship" ? (
                         <Building2 className="h-3 w-3" />
                       ) : (
                         <Store className="h-3 w-3" />
                       )}
-                      {partner.partnerType}
+                      {partner.partnerType === "Distributorship" ? "Distributor" : "Dealer"}
                     </span>
                   </div>
 
@@ -486,19 +486,19 @@ export default function PartnersPage() {
           <div className="inline-flex items-center gap-3">
             <button
               type="button"
-              onClick={() => selectAndFocusForm("Distributors")}
+              onClick={() => selectAndFocusForm("Distributorship")}
               className="inline-flex items-center gap-1 font-semibold text-[#EA580C] hover:underline cursor-pointer"
             >
-              <span>Distributors</span>
+              <span>Distributor</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <span className="text-white/25">|</span>
             <button
               type="button"
-              onClick={() => selectAndFocusForm("Dealers")}
+              onClick={() => selectAndFocusForm("Dealership")}
               className="inline-flex items-center gap-1 font-semibold text-[#EA580C] hover:underline cursor-pointer"
             >
-              <span>Dealers</span>
+              <span>Dealer</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

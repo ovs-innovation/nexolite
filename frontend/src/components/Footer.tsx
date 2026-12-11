@@ -119,14 +119,14 @@ export function Footer() {
             href="/partners?type=Distributorship#apply-partnership"
             className="font-semibold text-[#EA580C] hover:underline"
           >
-            Distributorship
+            Distributor
           </Link>
           <span className="text-white/25">|</span>
           <Link
             href="/partners?type=Dealership#apply-partnership"
             className="font-semibold text-[#EA580C] hover:underline"
           >
-            Dealership
+            Dealer
           </Link>
         </div>
       </div>

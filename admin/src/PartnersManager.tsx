@@ -195,7 +195,7 @@ export function PartnersManager({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#111317] tracking-tight">
-            Our Partners (Distributors &amp; Dealers)
+            Our Partners (Distributor &amp; Dealer)
           </h1>
           <p className="text-sm text-[#4E535E] mt-1">
             Add or remove already-registered distributors &amp; dealers shown on
@@ -249,8 +249,8 @@ export function PartnersManager({
               onChange={(e) => setPartnerType(e.target.value as PartnerType)}
               className="admin-input"
             >
-              <option value="Distributorship">Distributors</option>
-              <option value="Dealership">Dealers</option>
+              <option value="Distributorship">Distributor</option>
+              <option value="Dealership">Dealer</option>
             </select>
           </div>
 
@@ -292,7 +292,7 @@ export function PartnersManager({
         <div className="p-4 sm:p-5 border-b border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-[#111317]">
-              Registered Distributors &amp; Dealers ({registeredPartners.length})
+              Registered Distributor &amp; Dealer ({registeredPartners.length})
             </h2>
             <p className="text-xs text-[#7C828E] mt-0.5">
               These registered names appear on the public Our Partner page.
@@ -346,7 +346,9 @@ export function PartnersManager({
                         ) : (
                           <Store className="h-3 w-3" />
                         )}
-                        {partner.partnerType}
+                        {partner.partnerType === "Distributorship"
+                          ? "Distributor"
+                          : "Dealer"}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-[#4E535E]">
