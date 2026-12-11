@@ -30,9 +30,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NEXOLITE Aerospace Parts Pvt. Ltd. — Precision Aircraft Parts",
+  title: "NEXOLITE Automotive Tape Division — Industrial & Aviation Consumables",
   description:
-    "Certified aircraft spares, aerospace consumables, and MRO solutions with FAA 8130-3 & EASA Form 1 traceability. Sonipat & New Delhi operations.",
+    "NEXOLITE Automotive Tape Division — Industrial tapes, adhesives, sealants, lubricants, and certified aviation & automotive consumables. Sonipat & New Delhi operations.",
 };
 
 export default function RootLayout({

@@ -786,7 +786,7 @@ export const DEFAULT_CAREERS: JobOpening[] = [
 
 const SEED_DATA: DatabaseSchema = {
   brand: {
-    companyName: "NEXOLITE AEROSPACE PARTS PVT. LTD.",
+    companyName: "NEXOLITE AUTOMOTIVE TAPE DIVISION",
     contactPerson: "Rajeev Kumar",
     lightLogoUrl: "/images/logo-light.png",
     darkLogoUrl: "/images/logo-dark.png",

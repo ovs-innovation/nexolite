@@ -736,7 +736,7 @@ export interface BrandSettings {
 }
 
 export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
-  companyName: "NEXOLITE AEROSPACE PARTS PVT. LTD.",
+  companyName: "NEXOLITE AUTOMOTIVE TAPE DIVISION",
   contactPerson: "Rajeev Kumar",
   lightLogoUrl: "/images/logo-light.png",
   darkLogoUrl: "/images/logo-dark.png",
