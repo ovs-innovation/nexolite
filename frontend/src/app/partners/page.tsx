@@ -432,9 +432,6 @@ export default function PartnersPage() {
                   Registered Distributors &amp; Dealers
                 </h2>
               </div>
-              <p className="text-xs sm:text-sm text-[#4E535E]">
-                Verified NEXOLITE distribution &amp; dealership partners.
-              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -448,7 +445,7 @@ export default function PartnersPage() {
                       {partner.name}
                     </h3>
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF6EC] border border-[#FDBA74]/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#C2410C] shrink-0">
-                      {partner.partnerType === "Distributorship" ? (
+                      {partner.partnerType === "Distributors" ? (
                         <Building2 className="h-3 w-3" />
                       ) : (
                         <Store className="h-3 w-3" />
@@ -489,19 +486,19 @@ export default function PartnersPage() {
           <div className="inline-flex items-center gap-3">
             <button
               type="button"
-              onClick={() => selectAndFocusForm("Distributorship")}
+              onClick={() => selectAndFocusForm("Distributors")}
               className="inline-flex items-center gap-1 font-semibold text-[#EA580C] hover:underline cursor-pointer"
             >
-              <span>Distributorship</span>
+              <span>Distributors</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <span className="text-white/25">|</span>
             <button
               type="button"
-              onClick={() => selectAndFocusForm("Dealership")}
+              onClick={() => selectAndFocusForm("Dealers")}
               className="inline-flex items-center gap-1 font-semibold text-[#EA580C] hover:underline cursor-pointer"
             >
-              <span>Dealership</span>
+              <span>Dealers</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

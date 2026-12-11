@@ -139,7 +139,15 @@ export function Footer() {
             <strong className="text-white/80">{brand.companyName}</strong>. All
             Rights Reserved.
           </p>
-          <p>FAA 8130-3 · EASA Form 1 · AS9120B</p>
+          <p>
+            24X7 Support:{" "}
+            <a
+              href="tel:+919667964666"
+              className="hover:text-[#EA580C] transition-colors"
+            >
+              +91-9667964666
+            </a>
+          </p>
         </div>
       </div>
     </footer>
