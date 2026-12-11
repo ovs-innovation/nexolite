@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useBrand } from "@/context/BrandContext";
 
-type PartnerType = "Distributorship" | "Dealership";
+type PartnerType = "Distributor" | "Dealer";
 
 interface RegisteredPartner {
   id: string;
@@ -67,7 +67,7 @@ export default function PartnersPage() {
           setRegisteredPartners(data as RegisteredPartner[]);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const selectAndFocusForm = (type: PartnerType) => {
@@ -269,7 +269,7 @@ export default function PartnersPage() {
                       Type of Partner *
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {(["Distributorship", "Dealership"] as PartnerType[]).map(
+                      {(["Distributor", "Dealer"] as PartnerType[]).map(
                         (type) => {
                           const selected = partnerType === type;
                           return (
@@ -277,11 +277,10 @@ export default function PartnersPage() {
                               key={type}
                               type="button"
                               onClick={() => setPartnerType(type)}
-                              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all cursor-pointer ${
-                                selected
-                                  ? "border-[#EA580C] bg-[#FFF6EC] text-[#111317] ring-1 ring-[#EA580C]"
-                                  : "border-black/[0.12] bg-[#F4F5F7]/50 text-[#4E535E] hover:bg-white"
-                              }`}
+                              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all cursor-pointer ${selected
+                                ? "border-[#EA580C] bg-[#FFF6EC] text-[#111317] ring-1 ring-[#EA580C]"
+                                : "border-black/[0.12] bg-[#F4F5F7]/50 text-[#4E535E] hover:bg-white"
+                                }`}
                             >
                               <div className="flex items-center gap-2.5">
                                 {type === "Distributorship" ? (
@@ -298,11 +297,10 @@ export default function PartnersPage() {
                                 </span>
                               </div>
                               <span
-                                className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                                  selected
-                                    ? "border-[#EA580C]"
-                                    : "border-black/25"
-                                }`}
+                                className={`h-4 w-4 rounded-full border flex items-center justify-center ${selected
+                                  ? "border-[#EA580C]"
+                                  : "border-black/25"
+                                  }`}
                               >
                                 {selected ? (
                                   <span className="h-2 w-2 rounded-full bg-[#EA580C]" />

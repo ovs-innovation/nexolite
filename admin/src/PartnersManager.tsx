@@ -249,8 +249,8 @@ export function PartnersManager({
               onChange={(e) => setPartnerType(e.target.value as PartnerType)}
               className="admin-input"
             >
-              <option value="Distributorship">Distributorship</option>
-              <option value="Dealership">Dealership</option>
+              <option value="Distributorship">Distributors</option>
+              <option value="Dealership">Dealers</option>
             </select>
           </div>
 
@@ -336,11 +336,10 @@ export function PartnersManager({
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          partner.partnerType === "Distributorship"
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${partner.partnerType === "Distributorship"
                             ? "bg-orange-50 text-[#C2410C] border border-orange-200"
                             : "bg-slate-100 text-[#111317] border border-slate-200"
-                        }`}
+                          }`}
                       >
                         {partner.partnerType === "Distributorship" ? (
                           <Building2 className="h-3 w-3" />
