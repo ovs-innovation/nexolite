@@ -132,14 +132,25 @@ export function Footer() {
       </div>
 
       <div className="py-5">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#7C828E]">
-          <p>
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 items-center gap-2 text-xs text-[#7C828E] text-center">
+          <p className="sm:text-left">
             &copy;{" "}
             <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
             <strong className="text-white/80">{brand.companyName}</strong>. All
             Rights Reserved.
           </p>
           <p>
+            Developed by{" "}
+            <a
+              href="https://vastoratech.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-white/80 hover:text-[#EA580C] transition-colors"
+            >
+              vastoratech.com
+            </a>
+          </p>
+          <p className="sm:text-right">
             24X7 Support:{" "}
             <a
               href="tel:+919667964666"
